@@ -6,9 +6,9 @@ authors:
   - family-names: Kittell
     given-names: David E.
     orcid: "https://orcid.org/0000-0002-7065-6780"
-version: 1.9.0
+version: 1.9.1
 doi: 10.5281/zenodo.23999297
-date-released: 2026-11-16
+date-released: 2026-12-01
 license: Apache-2.0
 repository-code: "https://github.com/kitte048/bitwhiz"
 url: "https://nanohub.org/tools/bitwhiz"
@@ -17,15 +17,20 @@ abstract: >-
   the reference code for ME 697, Intermediate Shock and Detonation Theory
   (Purdue, Fall 2026). It has two solution methods in one code (artificial
   viscosity, and Godunov's method with an acoustic Riemann solver at first or
-  second order), the Mie-Grüneisen equation of state with temperature, the
-  History Variable Reactive Burn (HVRB), ThermalCascade and FlashFire (both
-  gated by a lead-shock detector) with ideal-gas products,
+  second order), the Mie-Grüneisen equation of state with temperature, and
+  six reactive burn models with ideal-gas products: the History Variable
+  Reactive Burn (HVRB), ThermalCascade, FlashFire and StochasticIgnite (the
+  last three gated by a lead-shock detector), HALO (hot spots activated by
+  compression work) and CLAUDE (burn centers lit by entropy). It also has
   starting-velocity profiles, spall, tracers, a history file of the whole
   mesh, and pictures. The code is checked against 50-digit references, exact
   solutions and independent reference data, and described in its theory and
-  verification manual (doc/manual). It is also a home for open source burn
-  models, each written down in full and checked in the open, and it runs in a
-  browser as a nanoHUB tool.
+  verification manual (doc/manual), which derives the continuum mechanics,
+  shock waves, both solution methods, the materials, the burning cell and the
+  burn models from first principles, each equation traced to the code that
+  computes it. It is also a home for open source burn models, each written
+  down in full and checked in the open, and it runs in a browser as a nanoHUB
+  tool.
 keywords:
   - hydrocode
   - shock physics
@@ -34,6 +39,9 @@ keywords:
   - HVRB
   - ThermalCascade
   - FlashFire
+  - StochasticIgnite
+  - HALO
+  - CLAUDE
   - Mie-Grüneisen
   - Riemann solver
   - artificial viscosity
