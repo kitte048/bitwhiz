@@ -1,8 +1,418 @@
 \chapter{Materials}
 \label{ch:materials}
 
-\tocome{The Mie--Gr\"uneisen equation of state on a linear or quadratic
-$U_s$--$u_p$ Hugoniot, its expansion branch, tension and spall, the cold
-curve carried cell by cell, and the temperature; choosing a material's
-constants, with the Hugoniot data of \cref{app:hugoniot}.
-\Cref{sec:solid} gives what the burning cell needs of them.}
+\checkedagainst{1.9.0 (\code{699177c})}{Each equation against
+\code{src/modules/eos_mod.f95}, the spall rule against
+\code{cell_pressure} in \code{src/modules/av_mod.f95}, and the temperature
+against \code{src/modules/temp_mod.f95}. The derivations are checked
+symbolically, and the numbers quoted here computed, in
+\code{doc/manual/checks/ch6_materials.py}.}
+
+\bw\ has one family of materials. Each is hydrodynamic
+(\cref{sec:hydro-only}), so its stress is its pressure, and its pressure
+comes from a Mie--Gr\"uneisen equation of state built on the material's own
+$U_s$--$u_p$ Hugoniot (\cref{eq:sh-usup}). A material block in the deck
+gives five constants for it, \key{R0}, \key{C0}, \key{S1}, \key{S2} and
+\key{G0}, and the tension it can hold, \key{spall_strength}. A material with
+\key{eos = mie_gruneisen_t} also carries a temperature, with two more
+constants, \key{CV} and \key{T0}. Both methods, AV and RS, use the same
+routines for all of it, so a material behaves the same under either.
+
+This chapter builds the equation of state from the Hugoniot of
+\cref{ch:shocks}, then gives its sound speed, its continuation into
+expansion, the limits where it stops, the rule for tension and spall, and
+the temperature. It ends with how to choose a material's constants.
+The class deck's four materials (\cref{tab:mg-class}) serve as the
+examples throughout.
+
+\begin{table}[ht]
+\centering\small
+\caption{The class deck's materials (\code{input/me697_double_shock_2p00.deck},
+from the class project's Table~1), with two quantities derived from them.
+$K_s' = 4S_1 - 1$ is the pressure derivative of the bulk modulus at rest
+($S_2$ enters only at the next order); $2S_1 - 1$ is the estimate of $\Gz$ discussed below.}
+\label{tab:mg-class}
+\smallskip
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+Material & $\rhoz$ [g/cm$^3$] & $C_0$ [km/s] & $S_1$ & $S_2$ & $\Gz$ &
+  spall [GPa] & $K_s'$ & $2S_1 - 1$ \\
+\midrule
+tantalum   & 16.65 & 3.40 & 1.20 & 0     & 1.60 & 5.0  & 3.80 & 1.40 \\
+aluminum   & 2.78  & 5.30 & 1.34 & 0     & 2.00 & 0.01 & 4.36 & 1.68 \\
+Material X & 1.60  & 2.50 & 1.80 & $-0.10$ & 1.20 & 0.01 & 6.20 & 2.60 \\
+PMMA       & 1.187 & 2.55 & 1.54 & 0     & 0.90 & 0.01 & 5.16 & 2.08 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{The Mie--Gr\"uneisen equation of state}
+\label{sec:mg}
+
+A Hugoniot gives the pressure on one curve of states only, those reached by
+a single shock from rest. A cell can be anywhere near that curve: shocked
+twice, released, or heated by a reaction. An equation of state $P(V, e)$
+must therefore say how the pressure changes when the energy moves off the
+Hugoniot at a fixed volume. The \emph{Gr\"uneisen coefficient} measures
+exactly that,
+\begin{equation}
+\Gamma = V\Bigl(\frac{\partial P}{\partial e}\Bigr)_V .
+\label{eq:mg-gamma}
+\end{equation}
+\bw\ takes $\rho\Gamma = \rhoz\Gz$, constant, with $\Gz$ the coefficient at
+rest (deck: \key{G0}). Then $(\partial P/\partial e)_V = \rhoz\Gz$ at every
+volume, the pressure is linear in the energy, and the Hugoniot fixes the
+rest:
+\begin{equation}
+P(V, e) = P_H(V) + \rhoz\Gz\bigl(e - e_H(V)\bigr)
+        = \rhoz\Gz\,e + \Pi(V),
+\label{eq:mg-p}
+\end{equation}
+with $P_H$ and $e_H$ the Hugoniot's pressure and energy at the same volume.
+The part that depends on the volume alone is
+\begin{equation}
+\Pi(V) = P_H - \rhoz\Gz\,e_H = P_H\Bigl(1 - \tfrac{1}{2}\Gz\eta\Bigr),
+\qquad \eta = 1 - \frac{V}{V_0},
+\label{eq:mg-pi}
+\end{equation}
+since the jump condition \cref{eq:sh-hug-energy} gives $e_H = \tfrac{1}{2}P_H
+(V_0 - V) = \tfrac{1}{2}P_H\,\eta/\rhoz$. $P_H(\eta)$ is
+\cref{eq:sh-hugoniot}, in a form with no zero over zero at rest: at $\eta =
+0$ it gives $U_s = C_0$ and $P_H = 0$, so a cell at rest has $P = 0$
+exactly.
+\trace{modules/eos_mod.f95}{mg_pressure, mg_ref}{test_eos}
+The code computes $\eta$ as $(\rho - \rhoz)/\rho$, which is exactly zero at
+$\rho = \rhoz$ for every $\rhoz$ in floating point; $1 - \rhoz V$ is not.
+
+\paragraph{Why $\rho\Gamma$ constant.} It is the common choice for solids,
+and it makes three things simple. The pressure is linear in $e$, so the
+sound speed has a closed form (\cref{sec:mg-c}). The isentropes have a
+closed-form temperature (\cref{sec:mg-t}). And the burning cell's closure,
+which mixes the solid with its products at one temperature, needs no
+iteration (\cref{sec:closure}).
+
+\section{The sound speed}
+\label{sec:mg-c}
+
+The isentropic sound speed of \cref{eq:cm-c} is $c^2 =
+-V^2(\partial P/\partial V)_s$. Along an isentrope, $\dd e = -P\,\dd V$, so
+\cref{eq:mg-p} gives $(\partial P/\partial V)_s = \Pi'(V) - \rhoz\Gz P$, and
+\begin{equation}
+c^2 = V^2\Bigl(\rhoz\Gz\,P - \Pi'(V)\Bigr).
+\label{eq:mg-c}
+\end{equation}
+This holds at any pressure, because $(\partial P/\partial e)_V$ is a
+constant; the code uses that to take the sound speed at a pressure it has
+changed (\cref{sec:spall}). In compression, $\Pi'$ comes from the Hugoniot's
+slopes,
+\begin{equation}
+\Pi' = \frac{\dd P_H}{\dd V} - \rhoz\Gz\frac{\dd e_H}{\dd V},
+\qquad
+\frac{\dd e_H}{\dd V} = \tfrac{1}{2}\Bigl((V_0 - V)\frac{\dd P_H}{\dd V} - P_H\Bigr),
+\qquad
+\frac{\dd P_H}{\dd V} = -\rhoz^2\Bigl(U_s^2 + 2\eta\,U_s\frac{\dd U_s}{\dd\eta}\Bigr),
+\label{eq:mg-slopes}
+\end{equation}
+\trace{modules/eos_mod.f95}{mg_soundspeed, mg_ref}{test_eos}
+and at rest \cref{eq:mg-c} gives $c = C_0$.
+
+\paragraph{Two slopes.} $\dd P_H/\dd V$ is the slope \emph{along} the
+Hugoniot; $\Pi' = (\partial P/\partial V)_e$ is the slope of the equation of
+state at a fixed energy. They differ by $\rhoz\Gz\,\dd e_H/\dd V$, and they
+agree at rest, so a check at the reference state cannot tell them apart.
+Using one for the other gives a sound speed that is too high: in Material X,
+5.1\% at $\eta = 0.1$, and 10.6\% at the first shock of the class problem at
+1.50~km/s ($\eta = 0.242$). The unit test checks compressed states for
+exactly this.
+
+\section{Expansion}
+\label{sec:mg-expansion}
+
+$U_s$--$u_p$ data exist only in compression, yet a material expands
+whenever a release follows a shock. A shocked material is hotter than its
+isentrope from rest, so when it is released to zero pressure it ends at a
+volume larger than $V_0$ (\cref{fig:mg-al}). Aluminum shocked to 18.5~GPa
+($u_p = 1$~km/s) and released ends at $V/V_0 = 1.004$. Every cell behind a
+free surface therefore needs the equation of state in expansion, and so
+does any cell in tension.
+
+\bw's rule for $V > V_0$ is its own. $\Pi$ becomes a cubic in the change of
+density, $x = \rho - \rhoz$ (negative in expansion):
+\begin{equation}
+\Pi = a_1 x + \tfrac{1}{2}a_2 x^2 + \tfrac{1}{6}a_3 x^3,
+\qquad
+\begin{aligned}
+a_1 &= C_0^2, \qquad a_2 = \frac{C_0^2}{\rhoz}\bigl(4S_1 - 2 - \Gz\bigr), \\
+a_3 &= \frac{6C_0^2}{\rhoz^2}\bigl(3S_1^2 - 4S_1 - \Gz S_1 + \Gz + 2S_2 + 1\bigr).
+\end{aligned}
+\label{eq:mg-cubic}
+\end{equation}
+\trace{modules/eos_mod.f95}{mg_ref}{test_eos}
+The coefficients are the Taylor series of the compression form,
+\cref{eq:mg-pi}, at $\rhoz$, to third order. $\Pi$ and its first three
+derivatives are therefore continuous at the reference state, and so are the
+pressure, the sound speed and the sound speed's first two derivatives. The
+unit test checks this continuity numerically on both sides of $\rhoz$. Its
+slope, for \cref{eq:mg-c}, is $\Pi' = -\rho^2(a_1 + a_2 x +
+\tfrac{1}{2}a_3x^2)$.
+
+The cubic is the compression form carried across $V_0$; however, it is a
+polynomial, so it can be evaluated at any expansion, with no square root and
+no division. For the four materials of the class deck it agrees with the
+Hugoniot form, evaluated in expansion, to within 0.2\% at $V = 1.1\,V_0$. At
+zero pressure \cref{eq:mg-c} reduces to $c^2 = \dd\Pi/\dd\rho$, which for
+all four stays positive all the way to $\rho \to 0$. A material with unusual
+constants can have a cubic whose slope reaches zero; there $c \to 0$, and the
+cell becomes void (\cref{sec:spall}). In a sweep of 2754 plausible
+materials, 11\% have such a point, the earliest at $\rho = 0.63\,\rhoz$
+(module \code{eos}'s header).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/mg_al.pdf}
+\caption{Aluminum as the class deck models it, to scale. (a) Its Hugoniot,
+its isentrope from rest, and the isentrope of the material shocked to
+18.5~GPa ($u_p = 1$~km/s) and released. The three nearly coincide in
+compression. (b) Near $V_0$: the released material is hotter than the
+isentrope from rest, so it reaches $P = 0$ in expansion, at $V/V_0 = 1.004$,
+on the cubic of \cref{eq:mg-cubic}.}
+\label{fig:mg-al}
+\end{figure}
+
+\section{Where the equation of state stops}
+\label{sec:mg-limits}
+
+The routines of module \code{eos} never stop a run themselves. Each returns
+a status, and on any status but success its pressure and sound speed are a
+signaling NaN, so a caller that forgets to look stops at the next use. The
+time loop reports the cell, its layer and the time. There are three ways to
+fail:
+
+\begin{itemize}
+\item \textbf{A density at or below zero.} The mesh has tangled; a cell has
+  turned inside out. The run stops.
+\item \textbf{Too compressed.} A Hugoniot with $S_2 = 0$ has a limiting
+  compression, $\eta \to 1/S_1$ (\cref{sec:rayleigh}): 0.833 for tantalum,
+  0.746 for aluminum and 0.649 for PMMA, as the class deck models them. The
+  code stops short of it, where $U_s$ would pass $100\,C_0$, and the run
+  stops. With $S_2 > 0$ the square root in \cref{eq:sh-hugoniot} can turn
+  negative first; with $S_2 < 0$, as for Material X, neither happens. The
+  class problem never gets past $\eta = 0.28$.
+\item \textbf{No sound speed,} $c^2 \le 0$. This does not happen in
+  compression or at positive pressure for the class materials. It can in
+  deep tension, or in expansion for unusual constants. The time loop then
+  treats the cell as void (\cref{sec:spall}).
+\end{itemize}
+\trace{modules/eos_mod.f95}{mg_eos, eos_message}{test_eos}
+
+\section{Tension, spall and void}
+\label{sec:spall}
+
+The equation of state reports a negative pressure as it is. How much
+tension a material can hold, and what happens when it is pulled harder, is
+the job of the spall rule, applied by both methods once per cell per step
+(\code{cell_pressure}):
+
+\begin{enumerate}
+\item \textbf{Pressure.} $P$ from \cref{eq:mg-p}, at the cell's new
+  density and energy.
+\item \textbf{Spall.} An intact cell whose pressure falls below
+  $-\key{spall_strength}$ breaks. It is marked broken for good (its damage
+  $D$ becomes 1), and the run log counts it and records how far below its
+  strength it was pulled. A broken cell holds no tension; its pressure is
+  floored at zero, $P \leftarrow \max(P, 0)$, on this step and every later
+  one. It can still be compressed and shocked again.
+\item \textbf{Sound speed,} from \cref{eq:mg-c} at the pressure kept.
+\item \textbf{Void.} A cell stretched below $\rhoz$ until the sound speed
+  has no real value, at a pressure of zero or less, is treated as void. Its
+  pressure and sound speed become zero, and it is marked broken. A void cell
+  then limits the time step by its own speed instead
+  (\cref{sec:av-dt,sec:rs-dt}).
+\end{enumerate}
+\trace{modules/av_mod.f95}{cell_pressure}{ok_plate_spall.deck, ok_spall_strength.deck}
+
+\paragraph{The strength to give.} \key{spall_strength} is a positive number
+in GPa; the cell breaks at $P < -\key{spall_strength}$. It should be the
+\emph{dynamic} spall strength, the tension a material holds for the
+fraction of a microsecond a release takes, as a velocimeter's pullback
+signal measures it. That is several times larger than the static tensile
+strength. The default, 0.01~GPa, breaks a cell at nearly the first sign of
+tension, which is the class project's rule $P \ge 0$ with a little room. The
+class deck gives its tantalum 5~GPa, so that the tantalum holds the tension
+of about 2~GPa that it sees. A value of 0 is allowed; the code then keeps a
+floor of $10^{-9}\rhoz C_0^2$ so that round-off alone never breaks a cell.
+
+\paragraph{What it is not.} The spall rule is a pressure limit, not a
+strength model (\cref{sec:hydro-only}). A cell breaks at once, completely
+and for good. It does not heal when compressed again, and nothing tracks
+the growth of voids inside it.
+% SCOPE: spall is a pressure limit with instant, permanent failure; no
+% damage evolution, healing or void growth. Update this paragraph if
+% bitwhiz gains a spall model (doc/manual/README.md, Scope).
+A spall model with damage that grows over time is outside the present
+scope. The rule changes only the pressure, never the energy, so both methods
+still conserve total energy through a spall.
+
+\paragraph{A burning cell} follows its own rule: once it has begun to
+react, it holds no tension at all, its products filling the cracks
+(\cref{sec:tension}).
+
+\section{Temperature}
+\label{sec:mg-t}
+
+A material with \key{eos = mie_gruneisen_t} has the same pressure and sound
+speed, to the last bit, plus a temperature in every cell. Two constants
+define it: the specific heat at constant volume $\Cv$ (deck: \key{CV}, in
+J/(g\,K) as the literature gives it), taken as constant, and the
+temperature at rest $T_0$ (deck: \key{T0}), the temperature of every cell at
+$t = 0$.
+
+\paragraph{The isentropes.} With $\rho\Gamma = \rhoz\Gz$, an isentrope obeys
+$\dd\ln T/\dd\ln\rho = \Gamma = \Gz\rhoz/\rho$. Integrating from rest,
+\begin{equation}
+T_S(\rho) = T_0\exp(\Gz\eta)
+\label{eq:mg-ts}
+\end{equation}
+is the temperature on the isentrope from rest, whose energy $e_S(\rho)$
+solves $\dd e_S/\dd\rho = P(\rho, e_S)/\rho^2$ from $e_S(\rhoz) = 0$
+(\cref{eq:isentrope}). Off that isentrope, at the same density, the energy
+differs by $\Cv$ times the temperature difference:
+\begin{equation}
+e = e_S(\rho) + \Cv\bigl(T - T_S(\rho)\bigr),
+\qquad
+T = T_0\exp(\Gz\eta) + \frac{e - e_S(\rho)}{\Cv}.
+\label{eq:mg-temp}
+\end{equation}
+\trace{modules/temp_mod.f95}{temp_of, temp_cold_cell}{test_temp, compare_g1.py}
+This is thermodynamically consistent with \cref{eq:mg-p}. It satisfies the
+Maxwell relation $(\partial e/\partial V)_T = T(\partial P/\partial T)_V -
+P$ identically, with $(\partial P/\partial T)_V = \rhoz\Gz\Cv$, as the check
+script confirms symbolically. The temperature does not feed back into an
+inert cell's pressure; it is reported (the tracer file's \key{TK}, the
+history file's \key{TK}, the run's range in the log). In a burning cell it
+sets the mixture's state (\cref{ch:burning-cell}).
+
+\paragraph{How a cell carries $e_S$.} Each cell carries its own $e_S$ and
+moves it to its new density once a step, by an exact propagator and a
+three-point Gauss--Legendre quadrature of $\Pi$ (\cref{sec:solid}). A cell
+compressed again from beyond $V = 2V_0$ starts the integral over from $V_0$,
+because the propagator amplifies any error carried from far expansion.
+
+\paragraph{A broken cell's temperature means nothing.} Its pressure is
+floored at zero, so the hydrodynamics does no work on it as it opens, while
+its $e_S$ keeps following its volume. Its computed temperature then falls,
+below 0~K for a cell that opens far: in the class problem at 2.00~km/s,
+PMMA's free-surface cell reaches $-4693$~K. \bw\ writes such values as
+computed, and leaves broken cells out of the run's temperature range.
+
+\paragraph{Verified.} Against exact values that \bw's tests compute
+themselves, two independent ways (50 digits, and a second implementation in
+Python): the carried $e_S$ to $10^{-13}$ along a path of 2061 steps out to
+$21\,V_0$ and back, and the first shock's temperature in the class problem
+within 0.04\% of its rise (\code{doc/design/materials.md}, ``Temperature
+verification''). Against the gold-standard data, PMMA agrees within 0.03~K;
+Material X's reference temperatures run 0.9 to 4.6~K higher, which traces
+to the reference tool's own cold energy, not to \bw.
+
+\section{The class problem's first shock}
+\label{sec:mg-class}
+
+\Cref{tab:mg-first} puts the chapter together on the class problem: the
+first shock that the aluminum flyer drives into Material X, for each of the
+project's five flyer velocities. The state follows from impedance matching
+(\cref{sec:impedance-matching}), the sound speed behind the shock from
+\cref{eq:mg-c}, and the Hugoniot temperature from \cref{eq:mg-temp}, with
+the gold standard's $\Cv$ and $T_0 = 298$~K.
+
+\begin{table}[ht]
+\centering\small
+\caption{Material X's first shock in the class problem, from the class
+deck's constants (\cref{tab:mg-class}); $\Cv = 1.1633$~J/(g\,K), $T_0 =
+298$~K. Computed in \code{checks/ch6_materials.py}.}
+\label{tab:mg-first}
+\smallskip
+\begin{tabular}{@{}r r r r r r r@{}}
+\toprule
+Flyer [km/s] & $u_p$ [km/s] & $P$ [GPa] & $\eta$ & $U_s$ [km/s] &
+  $c$ behind [km/s] & $T_H$ [K] \\
+\midrule
+1.00 & 0.723 & 4.371  & 0.191 & 3.780 & 4.197 & 433 \\
+1.25 & 0.890 & 5.793  & 0.219 & 4.070 & 4.560 & 489 \\
+1.50 & 1.053 & 7.331  & 0.242 & 4.351 & 4.907 & 558 \\
+1.75 & 1.213 & 8.979  & 0.262 & 4.625 & 5.242 & 640 \\
+2.00 & 1.371 & 10.736 & 0.280 & 4.893 & 5.566 & 736 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three things stand out. First, Material X is compressed by 19 to 28\%, well
+inside the reach of its Hugoniot; its $S_2 < 0$ gives it no limiting
+compression at all. Second, the sound speed behind each shock exceeds the
+shock's speed relative to the material behind it, $U_s - u_p$, so a
+disturbance from behind always catches the front (\cref{sec:shock-impedance}).
+Third, the shock heats Material X by 135 to 438~K. This is the range a burn
+with a threshold in temperature sees (ThermalCascade,
+\cref{sec:thermalcascade}); between the slowest and the fastest flyer, the
+temperature rise more than triples while the pressure rises by a factor of
+2.5.
+
+\section{Choosing a material's constants}
+\label{sec:mg-choosing}
+
+Each constant in \cref{tab:mg-class} has a physical meaning and a usual
+source.
+
+
+\begin{itemize}
+\item \textbf{\key{R0}}, the density at rest, as measured for the sample.
+  A porous or pressed material has its own, lower $\rhoz$ and its own
+  Hugoniot.
+\item \textbf{\key{C0}, \key{S1}, \key{S2}}, a fit of measured shock and
+  particle velocities. Fit over the range of $u_p$ the problem will reach;
+  a linear fit to a curved data set is good only over its own range, and
+  its intercept $C_0$ can then differ from the material's bulk sound speed.
+  $S_2$ (\cref{eq:sh-usup}) takes up any curvature in the data. The fit also fixes the curve at rest:
+  $c = C_0$ there, and $K_s' = 4S_1 - 1$, which the check script derives
+  from the isentrope.
+\item \textbf{\key{G0}} is the hardest to measure. Gr\"uneisen's relation
+  gives it from data at rest, $\Gz = \beta C_0^2/C_P$, with $\beta$ the
+  volumetric thermal expansion and $C_P$ the specific heat at constant
+  pressure. For aluminum, with handbook values ($\beta \approx 69 \times
+  10^{-6}$~/K, $C_P \approx 0.897$~J/(g\,K)), it gives 2.16; the class
+  deck uses 2.00. When no such data exist, $\Gz \approx 2S_1 - 1$ is a rough
+  estimate from the Hugoniot itself (the Dugdale--MacDonald form, with $K_s'
+  = 4S_1 - 1$). It is fair for metals and poor for polymers: for PMMA it
+  gives 2.08, against the class deck's 0.90 (\cref{tab:mg-class}).
+\item \textbf{\key{CV}}, the specific heat, constant. For an element at
+  room temperature and above, the Dulong--Petit limit, $3R$ per mole, is a
+  fair first value: for aluminum, 0.924~J/(g\,K), against a measured 0.897.
+  The class problem's gold standard uses one value, 1.1633~J/(g\,K), for
+  every material.
+\item \textbf{\key{T0}}, the temperature of the sample at rest, usually
+  298~K.
+\item \textbf{\key{spall_strength}}, the dynamic spall strength
+  (\cref{sec:spall}).
+\end{itemize}
+
+A material block with temperature then reads, for Material X as the class
+deck models it:
+\begin{center}
+\begin{minipage}{0.62\textwidth}
+\begin{verbatim}
+Begin Material MatX
+ eos = mie_gruneisen_t
+ R0  = 1.60       # g/cm^3
+ C0  = 2.50       # km/s
+ S1  = 1.80
+ S2  = -0.10
+ G0  = 1.20
+ CV  = 1.1633418  # J/(g K)
+ T0  = 298.0      # K
+ spall_strength = 0.01   # GPa (the default)
+End Material
+\end{verbatim}
+\end{minipage}
+\end{center}
+\Cref{app:hugoniot} collects $U_s$--$u_p$ fits for the elements from the
+open literature, as a starting point for a deck.

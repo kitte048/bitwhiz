@@ -1,7 +1,7 @@
 \chapter{Notation}
 \label{app:notation}
 
-Symbols of \cref{ch:continuum,ch:shocks,ch:method-av,ch:method-rs,ch:burning-cell,ch:burn-models}; units are
+Symbols of \cref{ch:continuum,ch:shocks,ch:method-av,ch:method-rs,ch:materials,ch:burning-cell,ch:burn-models}; units are
 \bw's. The chapters to come add theirs. A few letters mean different
 things in different chapters; the table says where.
 
@@ -54,7 +54,16 @@ $c$, $Z = \rho c$ & isentropic sound speed; acoustic impedance &
   km/s; GPa\,\textmu s/mm \\
 $\Gz$, $C_0$ & Gr\"uneisen coefficient at rest; bulk sound speed (deck
   \key{G0}, \key{C0}) & --, km/s \\
+$\Gamma$ & Gr\"uneisen coefficient, $V(\partial P/\partial e)_V$; in \bw\
+  $\rho\Gamma = \rhoz\Gz$ & -- \\
 $\Pi(\rho)$ & the volume-only part of the Mie--Gr\"uneisen pressure & GPa \\
+$e_H$ & energy on the Hugoniot, $\tfrac{1}{2}P_H(V_0 - V)$ & kJ/g \\
+$a_1$, $a_2$, $a_3$ & the expansion cubic's coefficients,
+  \cref{eq:mg-cubic} & see the equation \\
+$D$ & a cell's damage: 0 intact, 1 broken (spalled or void) & -- \\
+$K_s'$ & pressure derivative of the isentropic bulk modulus at rest & -- \\
+$\beta$, $C_P$ & volumetric thermal expansion; specific heat at constant
+  pressure (\cref{sec:mg-choosing}) & 1/K; J/(g\,K) \\
 $e_S$, $T_S$ & the isentrope from rest, and its temperature & kJ/g, K \\
 $e_c$, $\Pc$ & the zero-temperature energy and pressure, \cref{eq:cold} &
   kJ/g, GPa \\

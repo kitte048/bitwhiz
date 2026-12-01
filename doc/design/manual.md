@@ -266,3 +266,16 @@ wedges (a wave whose type is not yet known) and panel (b) with the single
 lines of the acoustic problem, and a three-entry legend. The middle
 relation of eq. 5.7, dP + Z^2 dV = 0, checked: dP = -(rho c)^2 dV, or
 dP = c^2 drho (also chapter 2's eq. 2.20).
+
+Round 5 (Nov 25): chapter 6, materials (7 pages, `checks/ch6_materials.py`):
+the Mie-Gruneisen form from the Hugoniot (rho Gamma = R0 G0, Pi = P_H (1 -
+G0 eta/2)); the sound speed and the two slopes (the wrong one 5.1 % high at
+eta = 0.1 and 10.6 % at the class problem's 1.50 km/s, Material X); the
+expansion cubic as the compression form's Taylor series (checked in sympy),
+within 0.2 % at 1.1 V0, and why it matters (aluminum released from 18.5 GPa
+ends at V/V0 = 1.004); where the EOS stops; tension, spall and void (the
+cell_pressure steps); the temperature and its consistency (the Maxwell
+relation, sympy); the class problem's first shock in Material X (a table,
+433 to 736 K); choosing the constants (G0 by Gruneisen's relation and by 2
+S1 - 1, CV by Dulong-Petit). Figure: aluminum in the P-V plane, two panels.
+Chapter 4's opening no longer names the Hydrocode sheet's path (DK).
