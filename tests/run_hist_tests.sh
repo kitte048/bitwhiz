@@ -16,7 +16,9 @@
 #     tracer rows' cycles, and an interface tracer's x, u, P and D     #
 #     must be the file's values at its face and cell, to single        #
 #     precision (this checks the snapshot rule, the slots, AV's u and  #
-#     RS's u*, and the face and cell numbering);                       #
+#     RS's u*, and the face and cell numbering), and the tracer file's #
+#     names, long names and rows must have the same number of          #
+#     comma-separated fields;                                          #
 #   - with velocity profiles (xvel_profile, xvel_amplitude), frame 1's #
 #     face velocities are the profiles' cell averages, momentum-       #
 #     weighted onto the faces, from F computed here in awk, to single  #
@@ -136,6 +138,18 @@ tracer_cols() {
    ' "$1"/*.tracers.csv
 }
 
+# The tracer file's three kinds of line must have the same number of
+# comma-separated fields (line 1's names, line 2's long names, and every
+# data row), as a spreadsheet or a CSV reader splits them: a comma inside
+# a long name would shift every long name after it (fixed in 1.9.1).
+csv_fields_ok() {   # $1 folder; prints what is wrong, if anything
+   awk -F',' '
+      /^#/ { next }
+      NR == 1 { n = NF; next }
+      NF != n { print "line " NR " has " NF " fields, line 1 has " n; exit }
+   ' "$1"/*.tracers.csv
+}
+
 # test_hist on folder $1's history file, expected status $2, face and
 # cell $3 $4: its F lines into $1/frames, its B count into $1/broken,
 # and what it found wrong (if anything) into $1/chk.fail.
@@ -211,9 +225,11 @@ against_tracer() {   # $1 case name, $2 deck, $3 dt, $4 tracer
    begin
    setkeys "$2" Output "plot_dt = $3" "tracer_dt = $3" > "$TMP/$1.deck"
    if ! run "$1" "$TMP/$1.deck"; then fail "$1" "the run did not finish"; return; fi
-   local d="$TMP/$1" place
+   local d="$TMP/$1" place bad
    place=$(tracer_place "$d" "$4")
    if ! check_file "$d" 1 $place; then fail "$1" "test_hist:"; detail < "$d/chk.fail"; return; fi
+   bad=$(csv_fields_ok "$d")
+   [ -z "$bad" ] || { fail "$1" "tracer file: $bad"; return; }
    tracer_cols "$d" "$4" > "$d/rows"
    if ! paste -d' ' "$d/frames" "$d/rows" | awk '
          # (+0 makes every value a number: mawk leaves a field like
@@ -228,7 +244,6 @@ against_tracer() {   # $1 case name, $2 deck, $3 dt, $4 tracer
    fi
    [ "$(wc -l < "$d/frames")" -eq "$(wc -l < "$d/rows")" ] ||
       { fail "$1" "frames and tracer rows differ in number"; return; }
-   local bad
    bad=$(pics_ok "$d")
    [ -z "$bad" ] || { fail "$1" "$bad"; return; }
    pass "$1"

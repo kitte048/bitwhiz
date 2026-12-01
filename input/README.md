@@ -685,7 +685,11 @@ End Output
 ### The tracer file, `<title>.tracers.csv`
 Written in the folder the run starts from, laid out like the verification data
 (`tests/verification/`), so one reader handles both:
-- **Line 1:** short column names. **Line 2:** long names with units.
+- **Line 1:** short column names. **Line 2:** long names with units, one
+  per column. (Before 1.9.1, DMG's long name held a comma, so in files from
+  those versions every long name after the first tracer's DMG sits one
+  column to the right; the names on line 1 and the numbers are right. Read
+  columns by their line-1 names.)
 - **Then one row per output time,** comma-separated, 17 significant digits:
   - `TIME` (us), `CYCLE`, `DTIME` (the step just taken, us), and the
     whole-problem totals per unit area: `MTOT` (g/cm^3*mm), `ETOT`, `EK`,

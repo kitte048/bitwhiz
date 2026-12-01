@@ -8,7 +8,9 @@ module trace
 !    handles both:
 !
 !       line 1   short names:  TIME, CYCLE, DTIME, MTOT, ..., XPOS.pdv, ...
-!       line 2   long names with units
+!       line 2   long names with units (never a comma inside one: it
+!                would split the name into two fields, and every long
+!                name after it would sit one column to the right)
 !       rows     comma-separated numbers, full double precision
 !       trailer  "# ===== end of data =====" and then '#' lines: where
 !                the run came from, how it ended, and where each tracer
@@ -47,6 +49,12 @@ module trace
 !                                     that does not
 !    11/05/26    D. E. Kittell        nan: qnan_dp (module bits), not
 !                (with Claude)        ieee_value, for gfortran 8
+!    12/01/26    D. E. Kittell        Line 2: DMG's long name without its
+!                (with Claude)        comma, "Damage (0 intact or 1
+!                                     broken)"; the comma had moved every
+!                                     long name after the first tracer's
+!                                     DMG one column right (found by an
+!                                     ME 697 student on nanoHUB, 1.6.0)
 !
 !**********************************************************************!
 use bits,  only: dp, int32, zero
@@ -106,7 +114,7 @@ character(len=34), parameter, dimension(ncol) :: col_long = (/ &
    'Specific Internal Energy (kJ/g)   ', &
    'Artificial Viscosity (GPa)        ', &
    'Sound Speed (km/s)                ', &
-   'Damage (0 intact, 1 broken)       ' /)
+   'Damage (0 intact or 1 broken)     ' /)
 
 !*** The whole-problem columns that start every row (per unit area).
 integer(kind=int32), parameter :: ntot = 8
