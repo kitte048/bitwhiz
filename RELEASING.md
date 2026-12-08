@@ -31,7 +31,9 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   day; it is why changes now flow one way. The versions published on
   nanoHUB are 1.0.2, 1.0.3, 1.1.0, 1.2.0, 1.3.0, 1.3.4 (approved Nov 6,
   2026; 1.3.1 to 1.3.3 reached nanoHUB in it), 1.4.0 (published Nov 9,
-  2026) and 1.6.0 (published Nov 16, 2026; 1.5.0 reached nanoHUB in it).
+  2026), 1.6.0 (published Nov 16, 2026; 1.5.0 reached nanoHUB in it) and
+  1.9.1 (published Dec 7, 2026, revision r17 and then r18 with the notebook's
+  fix below; 1.6.1 to 1.9.0 reached nanoHUB in it; ticket #518988).
 - **Which releases go to nanoHUB** (DK, Nov 13, 2026): GitHub and Zenodo get
   every release; nanoHUB gets selected ones, as its review allows (a rebuild
   waits for its staff, on weekdays), so a nanoHUB update may jump several
@@ -64,7 +66,20 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   newest revision, e.g. `r5`; its `bin/` must hold `bitwhiz`), then launch the
   tool fresh and test it: Run, Redraw pictures only, the movie (it plays,
   and Files lists the .mp4, not its frames), an error on purpose, the
-  history plot. Approve it on the status page when it works.
+  history plot. Check that the tool opens on the class problem
+  (`me697_double_shock_2p00`): in 1.9.1's first install, r17, the picker's
+  name order made `me697_claude_2p00` the default, fixed in the notebook
+  and checked by `tests/test_notebook.py` since. Approve it on the status
+  page when it works.
+- **The tool's description** (nanoHUB support, ticket #518988, Dec 7, 2026).
+  The Edit link on the tool's status page edits the description of the
+  version **in development**, not the published one: a change saved there
+  does not appear on the tool's page, and Edit reopens on the published
+  text. So edit the description while the new version is in development,
+  before approving it, and it is published with that version. To change the
+  published version's description, ask nanoHUB support on a ticket, with
+  the new text attached (an .html file keeps its bold and links; a .txt
+  file, the plain text).
 - **The manual.** Before tagging, check the "checked against" line of
   every chapter the release touches (`doc/manual/README.md`), then, at the
   tag, `make manual` and attach `doc/manual/bitwhiz_manual.pdf` to the
