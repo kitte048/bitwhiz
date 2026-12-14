@@ -78,3 +78,9 @@ Status as above: **open**, **fixed**, **accepted**.
 | G-06 | Moderate | The manual's chapters 2 to 5 and 8 are placeholders | open | `doc/manual/` (`doc/design/manual.md`, M2) |
 | G-07 | Low | No measured order of accuracy; the acoustic check was done by hand once | open | a test (`TODO.md`, section 8) |
 | G-08 | Info | Both ends are free surfaces: no wall or piston boundary | open | a limitation; a candidate for a later cycle |
+
+The assessment's new-capability proposals (its section 3, one line each):
+the synthetic RF diagnostic and the gas-dynamics surrogate left the open
+roadmap on Dec 14, 2026 (DK): both would need calibration to data that can
+not be published (`TODO.md`, Priorities). The assessment itself is
+unchanged.

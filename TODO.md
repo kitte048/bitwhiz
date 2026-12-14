@@ -23,7 +23,8 @@ at 1.3.0 and working that day. Priorities rewritten Nov 19, 2026, after
 
 ## Priorities
 Rewritten Nov 19, 2026, from the v1.9.0 assessment's roadmap
-(`audits/v1.9.0_fable-5.2/`, sections 3 and 4). The finished work that the
+(`audits/v1.9.0_fable-5.2/`, sections 3 and 4); items 4 to 10 and the
+scope for gases and RF set Dec 14, 2026 (DK). The finished work that the
 old list carried is recorded in the sections below.
 
 Now, documentation (DK, Nov 19):
@@ -32,25 +33,36 @@ Now, documentation (DK, Nov 19):
    (1D continuum mechanics in uniaxial strain, shock waves of finite
    thickness, the Riemann problem; the course's TikZ figures), the methods
    derived from them, step by step, and the Hugoniot data for the elements
-   as an appendix, every number from one generated table. Each chapter read
+   as an appendix, every number from one generated table and each C_0 and
+   S_1 with a credible source. Each chapter read
    against the code by an independent reviewer before DK's read. Then the
    frozen sheets leave `doc/` (M2), and manual 1.0 (M3) before JOSS.
 
-Next, consolidation:
+Next, consolidation (with the manual's chapter 9, which describes them):
 2. **`make verify`,** and a CI job running the verification scripts in
    their quick modes (finding G-05; section 8).
 3. **Order of accuracy and the acoustic check as a test** (G-07; section
    8).
-4. **Step 10, the calibration study:** each burn model fitted to HVRB's
-   Material X for a single shock, then the double shocks (section 6); the
-   SCCM 2027 abstract's content (section 9).
-5. **nanoHUB:** the 1.9.0 export and the tool's six-model description;
-   then the notebook's items as one release (section 2).
+
+Then, results from the burn models (DK, Dec 14):
+4. **A Pop-plot output file:** a standard for what every burn run reports
+   (section 6). A design note first.
+5. **Step 10, the calibration study:** each burn model fitted to HVRB's
+   Material X for a single shock, then the double shocks (section 6),
+   read from item 4's files; the SCCM 2027 abstract's content (section 9).
+6. **nanoHUB:** the notebook's items as one release, with the manual
+   opened from the notebook (section 2). (1.9.1 published Dec 7, 2026.)
+7. **Visibility and outreach,** once the manual is finished (section 9).
 
 Then, the research platform:
-6. **JWL products,** and one open-literature explosive calibrated and
-   compared with its Pop plot (sections 3 and 6).
-7. **Graded materials** (section 7).
+8. **JWL products, subject to approval** (DK, Dec 14): a JWL products EOS
+   and one open-literature explosive calibrated and compared with its Pop
+   plot (sections 3 and 6) would take the open code toward real
+   explosives, a line that may need approval once sponsors are involved.
+   Not started without DK's approval.
+9. **Distributions for model parameters,** with graded materials
+   (section 7).
+10. **The Pop-plot manifold study,** after item 4 (section 6).
 
 Waiting for DK: F-13's remainder (`random.f95`, `timestamp.f95`),
 StochasticIgnite's frozen seed (`audits/README.md`); and whether new work
@@ -61,6 +73,16 @@ comment, Nov 19.)
 yield or plasticity will enter bitwhiz: it stays a hydrocode, well defined
 and compact. `spall_strength`, a limit on the pressure in tension, is part
 of the hydro and stays.
+
+**Out of scope for the open code (DK, Dec 14, 2026): inert gas layers and
+RF diagnostics.** bitwhiz will not model a gas as a material of the stack
+(air or an atmosphere at ambient pressure, including a layer that vents),
+nor a material's permittivity or an RF diagnostic: both would need
+calibration to data that can not be published. Detonation products are not
+affected: their EOS is part of a burn (`products = ideal_gas`) and stays;
+a JWL products EOS is subject to approval (item 8). The two may be developed elsewhere, from the public
+code under its Apache License 2.0; the open code stays focused on solids,
+their burn models and their verification.
 
 Throughout: no bloat. Cost per cycle stays the same or improves, and
 `make test` stays a few minutes: 20 at the most (DK, Nov 12; at 1.6.0,
@@ -112,6 +134,10 @@ release: each costs a push and an install.
 - [ ] **Scripting example:** a cell showing that `bitwhiz` is on the path
       (`!bitwhiz my.deck`), and a short `%%bash` or Python sweep over
       `define u_fly` values.
+- [ ] **The manual in the notebook** (DK, Dec 14): a menu or button that
+      opens the release's manual (`bitwhiz_manual_X.Y.Z.pdf`) beside the
+      tool, so users can read it while they run decks. The export would put
+      the PDF in `examples/` or `doc/`, readable by users.
 - [ ] **A Stop button:** a run holds the notebook's kernel until it ends,
       so a button cannot stop it. Run bitwhiz in a thread (or poll the
       process) so Stop can kill it; until then a long run must finish.
@@ -422,7 +448,8 @@ decks.
       Q, ideal-gas products, density-temperature equilibrium, the HVRB rate
       (P_R, Z_R, M_R, X_R, P_I, tau_0). Checked against G2-G5 (section 3):
       run distance, the Pop plot, D_CJ = 7.500 km/s within 0.5 %, the mesh
-      study. Then with a JWL products EOS. Design: `doc/design/materials.md`,
+      study. Then with a JWL products EOS (subject to approval; Priorities,
+      item 8). Design: `doc/design/materials.md`,
       phase 3 (approved Nov 4). Step 2 done Nov 4: modules `hvrb` and
       `products` and `test_hvrb` (11 checks, 50 digits). Step 3a done Nov
       4: the deck keys, module `burn`, method AV, `XRN` in the tracer and
@@ -459,6 +486,22 @@ decks.
       in the course folder's `Class_Project/Literature/Burn_Models/`.
       All six released, 1.3.0 to 1.9.0 (Nov 4-16); the study is step 10
       (Priorities).
+- [ ] **A Pop-plot output file** (DK, Dec 14): every run with a burn writes
+      a small, standard file for harvesting, one row per burning material:
+      its input (first-shock) pressure, and the run distance and run time
+      to detonation, as absolute values measured from the material's
+      entering face (left or right). The transition must be picked by a
+      robust rule, not a raw threshold: candidates are an offset
+      construction (as the 0.2 % offset on a stress-strain curve) or the
+      point of greatest curvature (acceleration) of the front's x-t path.
+      Also: several burning materials in one stack, a run that does not
+      detonate, and agreement with the verification studies' hand-picked
+      run distances. A design note first (`doc/design/`).
+- [ ] **The Pop-plot manifold study** (DK, Dec 14; after the Pop-plot
+      file): use bitwhiz's throughput to map the sets of each model's
+      parameters (objects in R^N) whose Pop plots lie near a given straight
+      line in log-log space, over pressures above the ignition threshold
+      and short of prompt detonation.
 
 ## 7. Graded materials (research)
 After phase 4, the burn models (DK, Nov 6).
@@ -467,6 +510,11 @@ After phase 4, the burn models (DK, Nov 6).
       grades velocity, with the `distributions` module (so after the merge,
       section 1): for example Gamma_0, or P_R in an HVRB material. Deck keys
       parallel to the velocity profile's.
+- [ ] **Distributions for every model parameter** (DK, Dec 14): any
+      material or burn constant given as a distribution (the `distributions`
+      module's), sampled per cell or per bin of initial position, as
+      StochasticIgnite's noise is, so that ensembles show a model's spread;
+      with the graded profiles above, one deck syntax for both.
 - [ ] **Physics before code:** which constants can vary on their own and
       which must move together (rho_0 with c_0, s_1; the product
       Gamma rho = Gamma_0 rho_0), and the state each cell starts in.
@@ -691,6 +739,14 @@ later:
       the work anyway.
 - [ ] **Evidence of use,** collected as it happens: nanoHUB's usage
       figures, course use (ME 697, Fall 2026), any outside users or issues.
+      Dec 14, 2026: 32 nanoHUB users and 166 simulation runs; an AI web
+      search finds the tool's page.
+- [ ] **Visibility and outreach** (DK, Dec 14; after the manual is
+      finished): a short page on what is new in bitwhiz, around the theme
+      of open burn models and reactive-flow teaching for everyone; the
+      planetary-impacts and astrophysics community (impacts.wiki), and a
+      first contact there; where else a verified, browser-run hydrocode
+      would be noticed.
 - [ ] **The JOSS paper:** `paper.md` and `paper.bib`. Summary; statement of
       need (an open, verified 1D hydrocode for teaching and reactive-burn
       research, in a browser; against KO, pyko and CAV_KO, section 2); the
