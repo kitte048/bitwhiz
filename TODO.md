@@ -137,7 +137,10 @@ release: each costs a push and an install.
 - [ ] **The manual in the notebook** (DK, Dec 14): a menu or button that
       opens the release's manual (`bitwhiz_manual_X.Y.Z.pdf`) beside the
       tool, so users can read it while they run decks. The export would put
-      the PDF in `examples/` or `doc/`, readable by users.
+      the PDF in `examples/` or `doc/`, readable by users. Under way for
+      1.9.2 (Dec 16): shipped in the tool, the export's `MANUAL=` puts it in
+      the clone's `doc/bitwhiz_manual.pdf` (DK chose the tool over a link
+      to the GitHub release; the link stays as the notebook's fallback).
 - [ ] **A Stop button:** a run holds the notebook's kernel until it ends,
       so a button cannot stop it. Run bitwhiz in a thread (or poll the
       process) so Stop can kill it; until then a long run must finish.

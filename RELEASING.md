@@ -47,7 +47,10 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   the decks and `input/README.md` into the clone's `examples/` and `VERSION`
   into its `bin/` (an installed tool's `src/` is not readable by its users),
   lists files the tag no longer has, and prints the commands to commit, tag and
-  push. Then, in the clone, run those commands.
+  push. With `MANUAL=<path>/bitwhiz_manual_X.Y.Z.pdf` (the manual built at the
+  tag, below) it also copies the manual into the clone's
+  `doc/bitwhiz_manual.pdf`, where the notebook offers it; it refuses a PDF not
+  named for the tag. Then, in the clone, run those commands.
 - **Push once.** Send the commit and its tag in one
   `git push origin master vX.Y.Z`, with git's credential helper set
   (`git config --global credential.helper osxkeychain`). In Oct 2026
@@ -84,7 +87,9 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   every chapter the release touches (`doc/manual/README.md`), then, at the
   tag, `make manual` and attach `doc/manual/bitwhiz_manual.pdf` to the
   GitHub release as `bitwhiz_manual_X.Y.Z.pdf` (and to nanoHUB's page as a
-  supporting document, replacing the last one).
+  supporting document, replacing the last one). Built at a clean tag, its
+  pages read `bitwhiz vX.Y.Z`; a `-dirty` or `-N-g<hash>` there means it was
+  not. The same file goes to the tool with the export's `MANUAL=`, from 1.9.2.
 - **GitHub release and Zenodo.** A pushed tag is not a release: on GitHub,
   Releases, "Draft a new release" (or Tags, the tag's menu, "Create release"),
   choose the tag, title it "bitwhiz X.Y.Z: a few words" (e.g. "bitwhiz 1.4.1:

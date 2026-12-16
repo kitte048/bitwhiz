@@ -8,6 +8,8 @@
 #                                                                      #
 #     sh src/utils/export_nanohub.sh <tag> <nanoHUB clone>             #
 #     sh src/utils/export_nanohub.sh v1.0.2 ~/Documents/Academic/bitwhiz
+#     MANUAL=~/Downloads/bitwhiz_manual_1.9.2.pdf \                  #
+#        sh src/utils/export_nanohub.sh v1.9.2 ~/Documents/Academic/bitwhiz
 #                                                                      #
 #  What it does:                                                       #
 #   - checks that <tag> exists here, and that <nanoHUB clone> is the   #
@@ -25,6 +27,12 @@
 #     into <clone>/bin/: an installed tool's src/ cannot be read by    #
 #     its users (nanoHUB, r8: drwxr-s---), but examples/ and bin/ can, #
 #     so the notebook takes its decks and its version from there;      #
+#   - with MANUAL=<pdf>, copies the tag's manual into                  #
+#     <clone>/doc/bitwhiz_manual.pdf, where the notebook offers it;    #
+#     the PDF must be named for the tag (bitwhiz_manual_X.Y.Z.pdf, as  #
+#     attached to the GitHub release), since the manual is built, not  #
+#     kept in git. Without MANUAL the clone's manual is left as it is, #
+#     with a warning;                                                  #
 #   - lists files that are in <clone>/src/bitwhiz/ but not in the tag  #
 #     (removed or renamed since), and decks in <clone>/examples/ that  #
 #     the tag does not have: it never deletes anything, you do;        #
@@ -37,7 +45,8 @@
 #  D. E. Kittell (with Claude), 10/23/26; VERSION file, 10/24/26;     #
 #  decks, deck reference and VERSION where users can read them,      #
 #  11/01/26; gold-standard data left out, 11/02/26; the push note      #
-#  without the IP block (fixed by nanoHUB), 11/10/26.                  #
+#  without the IP block (fixed by nanoHUB), 11/10/26; the manual,      #
+#  12/16/26.                                                           #
 #**********************************************************************#
 set -e
 
@@ -48,6 +57,7 @@ fi
 tag=$1
 dest=$2
 DOC=${DOC:-no}
+MANUAL=${MANUAL:-}
 
 # This repository (the script may be run from any folder inside it).
 repo=$(git rev-parse --show-toplevel 2>/dev/null) || {
@@ -66,6 +76,21 @@ fi
 if [ -n "$(git -C "$dest" status --porcelain)" ]; then
    echo "error: $dest has uncommitted changes; commit or set them aside first:"
    git -C "$dest" status --short; exit 1
+fi
+
+# The manual, if given, must be this tag's (named for it) and a PDF.
+if [ -n "$MANUAL" ]; then
+   want="bitwhiz_manual_${tag#v}.pdf"
+   if [ ! -f "$MANUAL" ]; then
+      echo "error: MANUAL=$MANUAL: no such file"; exit 1
+   fi
+   if [ "$(basename "$MANUAL")" != "$want" ]; then
+      echo "error: MANUAL=$MANUAL is not named $want (the manual built at"
+      echo "       $tag, as attached to its GitHub release)"; exit 1
+   fi
+   if [ "$(head -c 5 "$MANUAL")" != "%PDF-" ]; then
+      echo "error: MANUAL=$MANUAL is not a PDF"; exit 1
+   fi
 fi
 
 # The tag's files (doc/ left out unless DOC=yes), with their modes.
@@ -105,6 +130,13 @@ done
 cp "$dest/src/bitwhiz/VERSION" "$dest/bin/VERSION"
 chmod 644 "$dest/bin/VERSION"
 
+# The manual, in the tool's doc/ under one name, so the notebook finds it.
+if [ -n "$MANUAL" ]; then
+   mkdir -p "$dest/doc"
+   cp "$MANUAL" "$dest/doc/bitwhiz_manual.pdf"
+   chmod 644 "$dest/doc/bitwhiz_manual.pdf"
+fi
+
 # Files the clone has under src/bitwhiz/ that the tag does not.
 # (VERSION is written here, not taken from the tag.)
 git -C "$dest" ls-files src/bitwhiz | sed 's|^src/bitwhiz/||' |
@@ -120,6 +152,13 @@ LC_ALL=C sort -o "$tmp/tagdecks" "$tmp/tagdecks"
 LC_ALL=C comm -13 "$tmp/tagdecks" "$tmp/exdecks" > "$tmp/extra"
 
 echo "Exported $tag ($(git -C "$repo" rev-parse --short "$tag^{commit}")) into $dest/src/bitwhiz/"
+if [ -n "$MANUAL" ]; then
+   echo "The manual: $(basename "$MANUAL") into $dest/doc/bitwhiz_manual.pdf"
+else
+   echo
+   echo "warning: no MANUAL=<pdf> given, so the clone's doc/bitwhiz_manual.pdf"
+   echo "         (if any) is left from an earlier version"
+fi
 if [ -s "$tmp/stale" ]; then
    echo
    echo "These files are in the clone but not in $tag (removed or renamed"
@@ -145,7 +184,7 @@ else
    echo
    echo "To publish it (one push, the commit and its tag together), from"
    echo "$dest:"
-   echo "   git add -A src/bitwhiz examples bin/VERSION"
+   echo "   git add -A src/bitwhiz examples bin/VERSION doc"
    echo "   git commit -m \"bitwhiz $tag\""
    echo "   git tag $tag"
    echo "   git push origin master $tag"
