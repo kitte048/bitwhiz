@@ -1,11 +1,122 @@
-\chapter{Deck keys of the burn}
+\chapter{Deck keys}
 \label{app:deck-keys}
 
 The input deck is described in full in \code{input/README.md}, which owns
-it; this appendix only maps the symbols of \cref{ch:burning-cell,ch:burn-models}
-to their keys. Keys are case-insensitive and sit in the Material block. A
-burn key that is not the material's model's is a deck error, as is any burn
-key without a burn.
+it: the syntax, every error message, and examples. This appendix lists every
+key, so the manual can be read with a deck in hand, and maps the symbols of
+the chapters to their keys. Keys are case-insensitive. A deck is one
+\key{bitwhiz} block holding the blocks below, each opened by \key{Begin}
+and closed by \key{End}. Units are \bw's: mm, \textmu s, g/cm$^3$, km/s,
+GPa. The check script \code{checks/appB_keys.py} confirms that the deck
+reader accepts every key listed here.
+
+\section{Run, Output and Solver}
+\label{sec:keys-run}
+
+{\small
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{0.27\textwidth} l >{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+\toprule
+Key & Values & Default & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}l}{\emph{Top level}} \\
+\key{deck_version} & 1 & required & the deck syntax's version \\
+\key{define} & name = number & -- & a named number, used by later keys \\
+\multicolumn{4}{@{}l}{\emph{Block} \key{Run}} \\
+\key{title} & a name & the deck file's & names the run's files \\
+\key{t_end} & \textmu s & required & when the run stops \\
+\key{cycle_max} & a whole number & 1000000 & a backstop on the cycles \\
+\key{num_threads} & a whole number; 0 for all & 1 & OpenMP threads \\
+\key{omp_min_zones} & a whole number & 2000 & fewer cells run on one thread \\
+\key{plots_only} & \key{yes}, \key{no} & \key{no} & redraw an earlier run's
+  pictures, without running \\
+\multicolumn{4}{@{}l}{\emph{Block} \key{Output} (nothing given, nothing
+  written but the heartbeat)} \\
+\key{tracer} & a name and a location & none & a tracer, repeatable \\
+\key{tracer_dt} & \textmu s & 0 (every cycle) & time between tracer rows \\
+\key{plot_every} & a whole number & 0 (off) & a snapshot every N cycles \\
+\key{plot_dt} & \textmu s & 0 (off) & a snapshot every \key{plot_dt} \\
+\key{movie_frames} & 2 to 50 & 0 (off) & frames of the pressure movie \\
+\key{colormap} & a name & \key{viridis} & the pictures' colors \\
+\key{plot_range} & \key{robust}, \key{full} & \key{robust} & each t--x
+  diagram's color range \\
+\key{plot_u_lo}, \key{plot_u_hi} & 0 to 1 & 0, 1 & the velocity diagram's
+  color window \\
+\key{plot_p_lo}, \key{plot_p_hi} & 0 to 1 & 0, 1 & the pressure diagram's
+  color window \\
+\multicolumn{4}{@{}l}{\emph{Block} \key{Solver}} \\
+\key{method} & \key{AV}, \key{RS} & \key{AV} & the solution method
+  (\cref{ch:method-av,ch:method-rs}) \\
+\key{BL}, \key{BQ} & -- & 0.1, 2.0 & $B_L$, $B_Q$ of \cref{eq:av-q}; AV
+  only \\
+\key{CFL} & 0 to 1 & 0.6 & the time step's safety factor
+  (\cref{eq:av-cfl,eq:rs-cfl}) \\
+\key{order} & 1, 2 & 2 & method RS's order (\cref{sec:rs-second-order}) \\
+\end{longtable}}
+
+\section{Materials}
+\label{sec:keys-material}
+
+In a block \key{Material} \emph{name} (\cref{ch:materials}):
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l l l Y@{}}
+\toprule
+Key & Symbol & Units & Default \\
+\midrule
+\key{eos} & -- & \key{mie_gruneisen}, \key{mie_gruneisen_t} &
+  \key{mie_gruneisen}; \key{mie_gruneisen_t} carries a temperature \\
+\key{R0} & $\rhoz$ & g/cm$^3$ & required \\
+\key{C0}, \key{S1}, \key{S2} & $C_0$, $S_1$, $S_2$ & km/s, --, -- &
+  required; \key{S2} defaults to 0 \\
+\key{G0} & $\Gz$ & -- & required, 0 or more \\
+\key{spall_strength} & -- & GPa & 0.01 (\cref{sec:spall}) \\
+\key{CV}, \key{T0} & $\Cv$, $T_0$ & J/(g\,K), K & required with
+  \key{mie_gruneisen_t}, and only with it \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The stack and its layers}
+\label{sec:keys-stack}
+
+In the block \key{Stack}, and in each block \key{Layer} inside it, listed
+left to right (\cref{sec:mesh}):
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l l l Y@{}}
+\toprule
+Key & Values & Default & Meaning \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Block} \key{Stack}} \\
+\key{resolution} & zones/mm & none & every layer's, unless it sets its own \\
+\key{origin} & a named location & -- & where $x = 0$ \\
+\key{x_left} & mm & 0 & the stack's left face (not with \key{origin}) \\
+\multicolumn{4}{@{}l}{\emph{Block} \key{Layer}} \\
+\key{material} & a name & required & a \key{Material} block \\
+\key{name} & a name & the material's & required if two layers share a
+  material \\
+\key{width} & mm & required & \\
+\key{xvel} & km/s & 0 & the starting velocity, or with a profile its mean \\
+\key{xvel_profile} & a shape and its parameters & uniform & the velocity's
+  shape across the layer \\
+\key{xvel_amplitude} & km/s & \key{xvel} & how strongly the shape varies it \\
+\key{zones} & a whole number & -- & the layer's cells (wins over a
+  resolution) \\
+\key{resolution} & zones/mm & the stack's & the layer's own \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The burn}
+\label{sec:keys-burn}
+
+In a material block that burns. A burn key that is not the material's
+model's is a deck error, as is any burn key without a burn.
 
 \begin{center}\small
 \begin{tabularx}{\textwidth}{@{}l l l Y@{}}

@@ -11,10 +11,15 @@ things in different chapters; the table says where.
 Symbol & Meaning & Units \\
 \midrule
 \endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
 $x$, $t$ & position, time & mm, \textmu s \\
 $u$ & velocity (the only component, along $x$) & km/s \\
 $h$ & areal mass coordinate, $\partial h/\partial x = \rho$ (not an
-  enthalpy) & g/cm$^3$\,mm \\
+  enthalpy); in FlashFire's and StochasticIgnite's sub-steps
+  (\cref{ch:burn-models}), a length of time & g/cm$^3$\,mm; \textmu s \\
 $M_k$ & mass per unit area of cell $k$ & g/cm$^3$\,mm \\
 $m_{k+1/2}$ & node mass of face $k + \tfrac{1}{2}$, $\tfrac{1}{2}(M_k + M_{k+1})$ & g/cm$^3$\,mm \\
 $B_L$, $B_Q$ & method AV's linear and quadratic viscosity coefficients (deck
@@ -37,11 +42,11 @@ $D/Dt$ & material derivative, $\partial/\partial t + u\,\partial/\partial
   x$ & -- \\
 $s$ & specific entropy (\cref{ch:continuum}); HALO's burn potential
   (\cref{ch:burn-models}) & kJ/(g\,K); -- \\
-$\mu$ & a fluid's viscosity (\cref{ch:continuum}); for StochasticIgnite's
-  $\mu$, below & GPa\,\textmu s \\
+$\mu$ & a fluid's viscosity (\cref{ch:continuum}); also StochasticIgnite's
+  mean rate (\cref{ch:burn-models}) & GPa\,\textmu s \\
 $Y$ & a solid's yield strength (not in \bw, \cref{sec:hydro-only}) & GPa \\
 $\rho$, $V = 1/\rho$ & density, specific volume & g/cm$^3$, cm$^3$/g \\
-$\rhoz$, $V_0$ & at rest (deck \key{R0}) & g/cm$^3$, cm$^3$/g \\
+$\rhoz$, $V_0$ & density and specific volume at rest (deck \key{R0}) & g/cm$^3$, cm$^3$/g \\
 $\eta = 1 - \rhoz/\rho$ & compression & -- \\
 $U_s$, $u_p$ & shock speed; particle velocity behind it (\cref{ch:shocks}) & km/s \\
 $\dot m''$ & mass flux through a shock, per unit area, $\rhoz U_s$ & g/cm$^3$\,km/s \\
@@ -64,18 +69,21 @@ $D$ & a cell's damage: 0 intact, 1 broken (spalled or void) & -- \\
 $K_s'$ & pressure derivative of the isentropic bulk modulus at rest & -- \\
 $\beta$, $C_P$ & volumetric thermal expansion; specific heat at constant
   pressure (\cref{sec:mg-choosing}) & 1/K; J/(g\,K) \\
-$e_S$, $T_S$ & the isentrope from rest, and its temperature & kJ/g, K \\
+$e_S$, $T_S$ & the energy on the isentrope from rest, and the temperature
+  there & kJ/g, K \\
 $e_c$, $\Pc$ & the zero-temperature energy and pressure, \cref{eq:cold} &
   kJ/g, GPa \\
 $\Cv$, $T_0$ & specific heat (both phases), temperature at rest (deck
   \key{CV}, \key{T0}) & kJ/(g\,K), K \\
-$T$, $\thv = \Cv T$ & temperature, and its energy & K, kJ/g \\
+$T$, $\thv = \Cv T$ & temperature, and its thermal energy & K, kJ/g \\
 $\gamma$, $Q$ & the products' ratio of specific heats, heat of reaction
   (deck \key{GAMMA}, \key{Q}) & --, kJ/g \\
 $\lam$ & extent of reaction (products' mass fraction) & -- \\
 $\Ps$, $\Pg$ & the solid's and the products' pressures & GPa \\
 $\rho_h$, $e_{S,h}$ & where a pulling solid is held, and $e_S$ there & g/cm$^3$, kJ/g \\
-$\sigma$ (no subscript) & thermicity, $\rho c^2\sigma = (\partial P/\partial\lam)_{\rho,e}$ & -- \\
+$\sigma$ (no subscript) & thermicity, $\rho c^2\sigma = (\partial
+  P/\partial\lam)_{\rho,e}$ (\cref{ch:burning-cell}); also StochasticIgnite's
+  noise amplitude (\cref{ch:burn-models}) & -- \\
 $\phi$, $\Phi$, $g(\lam)$ & HVRB's history variable, potential and topology & --, 1/\textmu s, -- \\
 $\Hug$ & the Hugoniot residual, \cref{eq:hugoniot-residual} & kJ/g \\
 $\PS$, $t_s$ & the lead shock's pressure and time & GPa, \textmu s \\
@@ -85,26 +93,28 @@ $K_F$, $A_F$, $B_F$, $T_a$, $\lam_0$ & FlashFire's rate constant, topology
 $b$ & $\dd T/\dd\lam$ at fixed $\rho$ and $e$, $(e_c + Q)/\Cv$ & K \\
 $\mu$, $\sigma$, $a$ & StochasticIgnite's mean rate, its noise amplitude,
   and the Avrami exponent & 1/\textmu s, 1/\textmu s, -- \\
-$Z$, $\ell_c$, $\tau_Z$ & its noise (standard normal), correlation length
-  and correlation time & --, mm, \textmu s \\
-$S$ & $(1 + \max(\PS, 0)/P_R)^{N_S}$, the lead shock's factor & -- \\
+$Z$, $\ell_c$, $\tau_Z$ & StochasticIgnite's noise (standard normal; not the
+  impedance $Z = \rho c$), its correlation length and its correlation time & --, mm, \textmu s \\
+$S$ & $(1 + \max(\PS, 0)/P_R)^{N_S}$, the lead-shock factor of
+  ThermalCascade, FlashFire and StochasticIgnite & -- \\
 $E_D$, $v_{\min}$ & HALO's measure of compression work, and the smallest
   $v$ so far & GPa$^{1/2}$\,cm$^3$/g, cm$^3$/g \\
-$\eta$, $s$ & HALO's hot-spot fraction and burn potential & --, -- \\
+$\eta$, $s$ & HALO's hot-spot fraction (not the compression $\eta$) and
+  HALO's burn potential & --, -- \\
 $E_{D0}$, $\beta_H$, $\tau_d$, $\delta$, $d$, $n_H$, $K_B$ & HALO's
   constants (\cref{tab:halo-keys}) & see the table \\
-$w$, $n$ & CLAUDE's entropy (its largest) and centers lit & J/(g\,K),
-  1/mm$^3$ \\
-$M_j$, $V_q$ & CLAUDE's moments (growing centers' radius$^j$ per initial
-  volume) and quenched volume & mm$^{j-3}$, -- \\
+$w$, $n$ & CLAUDE's entropy measure (the largest entropy the cell has had),
+  and CLAUDE's centers lit per initial volume & J/(g\,K), 1/mm$^3$ \\
+$M_j$, $V_q$ & CLAUDE's moments (the sum over growing centers of each radius
+  raised to the power $j$, per initial volume) and CLAUDE's quenched volume & mm$^{j-3}$, -- \\
 $N_{\max}$, $W_0$, $k_w$, $D_0$, $n_g$, $\tau_q$ & CLAUDE's constants
   (\cref{tab:claude-keys}) & see the table \\
 $n$, $\Delta t$ & time level; time step & --, \textmu s \\
-\bottomrule
 \end{longtable}}
 
-\paragraph{Names in the code.} Module \code{temperature} calls the carried
-isentrope $e_S$ \code{ec}; module \code{mixture} calls $e_c$ \code{ecs} and
-$\thv$ \code{theta}; module \code{burn} keeps $\rho_h$ and $e_{S,h}$ as
-\code{rhold} and \code{eshold}. The equation sheets in \code{doc/} write
-$\mathcal{H}$ for $\Hug$ and $e_c$ as here.
+\paragraph{Names in the code.} A few quantities have other names in the
+code. Module \code{temperature} calls the carried isentrope energy $e_S$
+\code{ec}. Module \code{mixture} calls the zero-temperature energy $e_c$
+\code{ecs}, and $\thv$ \code{theta}. Module \code{burn} keeps $\rho_h$ and
+$e_{S,h}$ as \code{rhold} and \code{eshold}. The equation sheets in
+\code{doc/} use this manual's symbols.

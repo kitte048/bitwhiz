@@ -32,9 +32,9 @@ Now, documentation (DK, Nov 19):
    (`doc/design/manual.md`): the theory chapters drawn from the course
    (1D continuum mechanics in uniaxial strain, shock waves of finite
    thickness, the Riemann problem; the course's TikZ figures), the methods
-   derived from them, step by step, and the Hugoniot data for the elements
-   as an appendix, every number from one generated table and each C_0 and
-   S_1 with a credible source. Each chapter read
+   derived from them, step by step. (No appendix of Hugoniot data: the
+   manual ships no library of fitted material constants, DK, Dec 15; the
+   class decks' materials are examples.) Each chapter read
    against the code by an independent reviewer before DK's read. Then the
    frozen sheets leave `doc/` (M2), and manual 1.0 (M3) before JOSS.
 

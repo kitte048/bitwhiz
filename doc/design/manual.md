@@ -196,7 +196,7 @@ with trace tags.
 | 7 | The burning cell (chapter 6 until now) | as written |
 | 8 | Burn models (chapter 7 until now) | as written |
 | 9 | Verification | |
-| A-D | Notation; deck keys of the burn; the history of this manual; Hugoniot data for the elements | the course's Hugoniot database |
+| A-C | Notation; deck keys (every key, from Dec 15); the history of this manual. (D, Hugoniot data for the elements, removed Dec 15, 2026, DK: the manual ships no library of fitted material constants) | |
 
 Chapters 6 and 7 became 7 and 8 (files and check scripts renamed with
 them: `checks/ch7_closure.py`, `checks/ch8_models.py`); labels are by name,
@@ -298,3 +298,10 @@ Gauss-Legendre (Abramowitz and Stegun), Wood, RK4 and Heun (Henrici), KJMA
 Shaw; Hill, Zimmermann and Nichols) cited; 12.50 GPa and 7.500 km/s; h
 defined as a time; the (DK) tags and F-12 out; the tantalum-flyer
 sentences; units on ranges; possessives; wording.
+Batch 3, the appendices and references: Appendix D removed (and with it
+the periodic table of sourced C0 and S1 from TODO item 1); Appendix B
+widened to every deck key, checked against the deck reader and
+input/README.md by `checks/appB_keys.py`; Appendix A's entries each standing
+alone, its table ruled at every page break, "Names in the code" rewritten;
+Appendix C's internal tags out and an M2 row; references corrected (DK's
+list, Wood confirmed); chapter 1's "How this manual was written" (DK's R2).

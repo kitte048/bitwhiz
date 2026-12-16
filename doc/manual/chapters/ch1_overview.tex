@@ -44,17 +44,32 @@ waves, following the ME~697 course; \cref{ch:method-av,ch:method-rs} derive
 the reactive burn, the closure every burn model shares and the six models
 (HVRB, ThermalCascade, FlashFire, StochasticIgnite, HALO and CLAUDE); and
 \cref{ch:verification} how all of it is checked. The appendices give the
-notation, the deck keys, the history file, and Hugoniot data for the
-elements to write decks from.
+notation, every deck key, and the version history of this manual.
 
 \section{This version}
 
 The manual is written in milestones (\code{doc/design/manual.md}). With
 \bw\ 1.5.0 the chapters on reactive burn were completed, and with 1.9.0
 all six burn models are built and written up.
-\Cref{ch:continuum,ch:shocks,ch:method-av,ch:method-rs,ch:materials} are written; the
-verification chapter and the Hugoniot data come next. Until then the
-equation sheets in \code{doc/} describe those parts.
+\Cref{ch:continuum,ch:shocks,ch:method-av,ch:method-rs,ch:materials} are written,
+and the whole manual was read from start to end at \bw\ 1.9.1; the
+verification chapter comes next. Until then the equation sheets in
+\code{doc/} describe the verification.
+
+\section{How this manual was written}
+\label{sec:how-written}
+
+This manual was drafted by an AI model, Claude (Anthropic), working with
+D.~E.~Kittell, the author of \bw\ and of the ME~697 course it follows.
+Claude wrote the text, derived the equations, and wrote the check scripts
+in \code{doc/manual/checks/} that confirm each derivation and measure each
+number quoted. The author set the scope and the standards: what the manual
+covers and what it leaves out, what counts as verified, and how it reads.
+He held the drafts back where they ran ahead of the code or of the
+evidence, and he read and edited every chapter, first as it was written and
+then the whole book from start to end. The code is the arbiter
+throughout: an equation the code computes carries a trace tag to it, and
+where the text and the code disagree, the text is corrected.
 
 \section{How to read an equation here}
 
