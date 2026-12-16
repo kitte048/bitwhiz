@@ -31,9 +31,26 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   day; it is why changes now flow one way. The versions published on
   nanoHUB are 1.0.2, 1.0.3, 1.1.0, 1.2.0, 1.3.0, 1.3.4 (approved Nov 6,
   2026; 1.3.1 to 1.3.3 reached nanoHUB in it), 1.4.0 (published Nov 9,
-  2026), 1.6.0 (published Nov 16, 2026; 1.5.0 reached nanoHUB in it) and
+  2026), 1.6.0 (published Nov 16, 2026; 1.5.0 reached nanoHUB in it),
   1.9.1 (published Dec 7, 2026, revision r17 and then r18 with the notebook's
-  fix below; 1.6.1 to 1.9.0 reached nanoHUB in it; ticket #518988).
+  fix below; 1.6.1 to 1.9.0 reached nanoHUB in it; ticket #518988) and 1.9.2
+  (published Dec 16, 2026, revision r20: the manual in the tool, opened from
+  the notebook). nanoHUB gives each published version a DOI of its own, as
+  its version history lists them:
+
+  | Version | nanoHUB revision | nanoHUB DOI | Published |
+  |---|---|---|---|
+  | 1.0.2 | r6 | 10.21981/4SSD-AJ36 | Oct 23, 2026 |
+  | 1.0.3 | r8 | 10.21981/4144-AR95 | Oct 26, 2026 |
+  | 1.1.0 | r10 | 10.21981/QRT7-9859 | Nov 2, 2026 |
+  | 1.2.0 | r11 | 10.21981/JJZ4-MJ98 | Nov 4, 2026 |
+  | 1.3.0 | r13 | 10.21981/BSRH-TY35 | Nov 5, 2026 |
+  | 1.3.4 | r14 | 10.21981/QRHX-1V18 | Nov 6, 2026 |
+  | 1.4.0 | r15 | 10.21981/TT20-3Z95 | Nov 9, 2026 |
+  | 1.6.0 | r16 | 10.21981/GH20-FS33 | Nov 16, 2026 |
+  | 1.9.1 | r18 | 10.21981/4G8E-Q737 | Dec 7, 2026 |
+  | 1.9.2 | r20 | 10.21981/BXNC-CB72 | Dec 16, 2026 |
+
 - **Which releases go to nanoHUB** (DK, Nov 13, 2026): GitHub and Zenodo get
   every release; nanoHUB gets selected ones, as its review allows (a rebuild
   waits for its staff, on weekdays), so a nanoHUB update may jump several
@@ -49,8 +66,9 @@ nanoHUB clone  ->  one push  ->  nanoHUB installs it  ->  test and approve
   lists files the tag no longer has, and prints the commands to commit, tag and
   push. With `MANUAL=<path>/bitwhiz_manual_X.Y.Z.pdf` (the manual built at the
   tag, below) it also copies the manual into the clone's
-  `doc/bitwhiz_manual.pdf`, where the notebook offers it; it refuses a PDF not
-  named for the tag. Then, in the clone, run those commands.
+  `doc/bitwhiz_manual.pdf`, where the notebook offers it (an installed tool's
+  `doc/` is readable by its users, found at 1.9.2's install); it refuses a PDF
+  not named for the tag. Then, in the clone, run those commands.
 - **Push once.** Send the commit and its tag in one
   `git push origin master vX.Y.Z`, with git's credential helper set
   (`git config --global credential.helper osxkeychain`). In Oct 2026

@@ -50,8 +50,9 @@ Then, results from the burn models (DK, Dec 14):
 5. **Step 10, the calibration study:** each burn model fitted to HVRB's
    Material X for a single shock, then the double shocks (section 6),
    read from item 4's files; the SCCM 2027 abstract's content (section 9).
-6. **nanoHUB:** the notebook's items as one release, with the manual
-   opened from the notebook (section 2). (1.9.1 published Dec 7, 2026.)
+6. **nanoHUB:** the notebook's items as one release (section 2), its layout
+   on nanoHUB first. (1.9.2 published Dec 16, 2026, with the manual in the
+   tool.)
 7. **Visibility and outreach,** once the manual is finished (section 9).
 
 Then, the research platform:
@@ -134,13 +135,29 @@ release: each costs a push and an install.
 - [ ] **Scripting example:** a cell showing that `bitwhiz` is on the path
       (`!bitwhiz my.deck`), and a short `%%bash` or Python sweep over
       `define u_fly` values.
-- [ ] **The manual in the notebook** (DK, Dec 14): a menu or button that
+- [x] **The manual in the notebook** (DK, Dec 14): a menu or button that
       opens the release's manual (`bitwhiz_manual_X.Y.Z.pdf`) beside the
       tool, so users can read it while they run decks. The export would put
       the PDF in `examples/` or `doc/`, readable by users. Under way for
       1.9.2 (Dec 16): shipped in the tool, the export's `MANUAL=` puts it in
       the clone's `doc/bitwhiz_manual.pdf` (DK chose the tool over a link
       to the GitHub release; the link stays as the notebook's fallback).
+      Done in 1.9.2 (published Dec 16): the Manual button saves the tool's
+      own copy, so `doc/` is readable on nanoHUB.
+- [ ] **Layout on nanoHUB** (DK's test of 1.9.2, Dec 16, with screenshots):
+      (a) **Deck reference** wraps the whole app in a second scrolling box:
+      the classic notebook's auto-scroll (`.output_scroll`) takes over once
+      the output grows past its threshold. Fix: a CSS rule in the notebook's
+      own style, `.output_scroll {height: auto !important; box-shadow:
+      none !important}`, so the output keeps its natural height (Deck
+      reference's own 500 px panel still scrolls); test in the classic
+      notebook, not only Voila (Voila has no auto-scroll). (b) In a narrow
+      window the status line's run folder runs past the edge, clipped:
+      let it break (`overflow-wrap: anywhere`). (c) Thin horizontal scroll
+      bars under the outputs (the screen output, the pictures) were there
+      before 1.9.2; 1.9.2 made the deck editor no wider than the page, so
+      check what remains in the classic notebook. Resizing works: the
+      buttons wrap and the pictures shrink with the window.
 - [ ] **A Stop button:** a run holds the notebook's kernel until it ends,
       so a button cannot stop it. Run bitwhiz in a thread (or poll the
       process) so Stop can kill it; until then a long run must finish.
