@@ -137,7 +137,7 @@ together along its isentrope. Across the contact, $V$ may jump by itself;
 however, $u$ and $P$ may not, which is the contact condition of
 \cref{eq:cm-contact}. A single right-running wave entering material at
 rest carries $P + Zu$ from the wave's source and leaves $P - Zu = 0$ behind
-it, so it carries $P = Zu$; this is \cref{sec:acoustics}'s result, now
+it, so it carries $P = Zu$; this is the result of \cref{sec:acoustics}, now
 derived from the invariants.
 
 Holding $Z$ fixed is the \emph{acoustic approximation}. It is exact for a
@@ -167,7 +167,8 @@ side's impedance held at its value in its initial state.
 star region between the outer two. (a) The full problem in $t$--$x$, where
 each outer wave may be a shock or a rarefaction fan, depending on the two
 states. (b) The acoustic problem method RS solves, in $t$--$h$: the contact
-stands still, and each outer wave is a single line, at $-Z_L$ and $+Z_R$.
+stands still, and each outer wave is a single line, at $-Z_L$ and $+Z_R$
+(dash-dot: an acoustic wave, neither a shock nor a fan).
 Drawn from the course's Unit~7 sheet.}
 \label{fig:rs-riemann}
 \end{figure}
@@ -229,7 +230,7 @@ the impact face on the first step; the exact first shock is 10.74~GPa.
 \label{sec:rs-why-acoustic}
 
 On the class problem's first step, the acoustic solver is about 40\% low.
-Yet method RS gets that shock's state right. The reason is the one of
+Yet method RS gets the state behind that shock right. The reason is the one of
 \cref{sec:inside-front}: the Riemann solution supplies only the fluxes, and
 the update, \cref{eq:rs-finite-volume}, conserves mass, momentum and
 energy. Any shock that forms therefore carries the jump conditions of
@@ -237,8 +238,8 @@ energy. Any shock that forms therefore carries the jump conditions of
 is spread over a few cells. Each face inside it then sees two neighbors
 whose states differ by only a fraction of the whole jump, and for those
 weak Riemann problems the acoustic solution is a good one. The acoustic
-approximation shapes a shock's structure and its first few steps; it does
-not set the shock's end states.
+approximation shapes the structure of a shock and its first few steps; it
+does not set the end states of the shock.
 % SCOPE: an exact (nonlinear) Riemann solver, or a two-shock one. Update
 % this paragraph if bitwhiz gains one (doc/manual/README.md, Scope).
 A nonlinear Riemann solver would change the details within a few cells of a
@@ -270,7 +271,7 @@ The free-surface condition, \cref{eq:cm-free}, then holds exactly; the void
 does no work and takes no momentum. For example, when a shock of particle
 velocity $u_p$ reaches the right end, the end cell holds $u = u_p$ and, by
 \cref{sec:rs-characteristics}, $P = Z u_p$. The end face then moves at
-$2u_p$, which is the acoustic doubling of a free surface's velocity. For a
+$2u_p$, which is the acoustic doubling of a free-surface velocity. For a
 strong shock, the end states again come from conservation rather than from
 the acoustic solution (\cref{sec:rs-measured}).
 
@@ -291,7 +292,7 @@ has the average of cell $k$ as its left state and the average of cell
 $k + 1$ as its right state. No wave crosses a whole cell in one step
 (\cref{sec:rs-dt}), so the waves from the neighboring faces never reach a
 face within the step. Each face's star state therefore holds for the whole
-step, and the step's average flux is exactly the star state's,
+step, and the flux averaged over the step is exactly that of the star state,
 $\hat{\mathbf{F}} = (-u^*, P^*, P^*u^*)$. \Cref{eq:rs-finite-volume} then
 gives the update:
 \begin{gather}
@@ -326,7 +327,7 @@ a ghost at each end.
   not a face value, so there are no node masses. A face holds its position
   and its star state; $u^*$ is recomputed every step from the Riemann
   problem rather than carried from step to step.
-\item \textbf{One time level.} Every cell quantity is at the whole steps
+\item \textbf{One time level.} Every cell quantity is evaluated at the whole steps
   $n$ and $n + 1$, and $u^*$ and $P^*$ belong to the step between them.
   There is no leapfrog, so there is no velocity step $\Delta t^{n-1/2}$
   either, and the first step needs no special start.
@@ -341,11 +342,11 @@ a ghost at each end.
 
 \paragraph{What first order costs.} First order smears a shock. On the
 aluminum square-shock deck (\code{tests/verification/av_study/fs_square.deck};
-$u_p$ from 0.5 to 2~km/s, 25 and 100 cells per mm, measured 1.5~mm into the
-target), a shock's velocity rises from 10\% to 90\% of its jump across 3.7
+$u_p$ from 0.5~km/s to 2~km/s, 25 and 100 cells per mm, measured 1.5~mm into the
+target), the velocity rises from 10\% to 90\% of its jump across 3.7
 to 8.8 cells, and the weaker the shock, the wider it is
 (\code{checks/ch5_rs.py}). The built-in viscosity is linear in the velocity
-jump. A shock's width is set by the balance between its viscosity and its
+jump. The width of a shock is set by the balance between its viscosity and its
 own steepening; the steepening is weak for a weak shock, so a linear
 viscosity spreads it widely. Method AV's quadratic term grows with the jump
 and keeps its widths nearly independent of strength (2.1 to 3.2 cells,
@@ -379,7 +380,7 @@ s = \begin{cases}
 \label{eq:rs-vanleer}
 \end{equation}
 This limited slope lies between $a$ and $b$, and never exceeds twice the
-smaller of the two. On a mesh of equal masses, each of the line's values at
+smaller of the two. On a mesh of equal masses, each value of the line at
 a face therefore lies between the averages of the two cells beside that
 face. At a peak or a trough,
 $ab \le 0$ and the slope is zero (\cref{fig:rs-muscl}). The reconstruction
@@ -415,7 +416,7 @@ P_{l,r} &= P_k \mp \tfrac{1}{2}M_k s_P - \tfrac{1}{2}\Delta t^n Z_k^2\, s_u ,
 \label{eq:rs-halfstep}
 \end{equation}
 with $l$ taking the upper sign and $r$ the lower. This is Hancock's
-predictor. The face states are now centered at $n + \tfrac{1}{2}$, the
+predictor \cite{vanleer1984,toro2009}. The face states are now centered at $n + \tfrac{1}{2}$, the
 middle of the step, so the fluxes are centered in time as well as in space.
 A cell's left-face values become the right state of the Riemann problem on
 face $k - \tfrac{1}{2}$, and its right-face values the left state on face $k
@@ -425,13 +426,13 @@ problems are given; the update is still
 \cref{eq:rs-position,eq:rs-momentum,eq:rs-energy}, so mass, momentum and
 total energy are conserved exactly as at first order.
 
-A cell that burns during the step adds its reaction's source to the
-pressure's half step, $+\tfrac{1}{2}\Delta t^n\rho c^2\sigma r$, held over
+A cell that burns during the step adds the source of its reaction to the
+half step in pressure, $+\tfrac{1}{2}\Delta t^n\rho c^2\sigma r$, held over
 the step as $Z$ is (\cref{sec:rs-source}). Order 1 has no predictor, and so
 no source.
 
-\paragraph{What second order buys.} On the same square-shock deck, a
-shock's 10--90\% rise spans 1.5 to 2.6 cells. That is narrower than at
+\paragraph{What second order buys.} On the same square-shock deck, the
+velocity rises from 10\% to 90\% of its jump across 1.5 to 2.6 cells. That is narrower than at
 first order in every case, and narrower than method AV's 2.1 to 3.2 cells
 with its default $B_Q$. The order of accuracy on smooth flow, second order by
 design, has not yet been measured in a test (\code{TODO.md}, section~8).
@@ -439,9 +440,9 @@ design, has not yet been measured in a test (\code{TODO.md}, section~8).
 \section{The time step}
 \label{sec:rs-dt}
 
-In $h$, waves leave each face at $-Z$ and $+Z$, and cell $k$ is $M_k$ of
-mass across. A wave therefore crosses it in $M_k/Z_k$, which in distance is
-its width over its sound speed:
+In $h$, waves leave each face at speeds $-Z$ and $+Z$, and cell $k$ spans
+a mass $M_k$. A wave therefore crosses the cell in a time $M_k/Z_k$, which
+in distance is the cell's width over its sound speed:
 \begin{equation}
 \Delta t_k = \frac{x^{n+1}_{k+1/2} - x^{n+1}_{k-1/2}}{c^{n+1}_k}
            = \frac{M_k}{Z^{n+1}_k},
@@ -498,7 +499,8 @@ answer bit for bit.
 \paragraph{What the outputs hold.} The velocity in a tracer file
 (\key{KMPS}) and in the history frames is the velocity the method carries
 at a face. For method RS that is $u^*$, the velocity of the step just
-taken. Method RS has no $q$, so a tracer file's \key{Q} column holds NaN.
+taken. Method RS has no $q$, so the \key{Q} column of a tracer file (the
+viscosity $q$, not the heat of reaction) holds NaN.
 
 \section{What method RS does, measured}
 \label{sec:rs-measured}
@@ -509,7 +511,7 @@ Against exact answers and method AV, in \code{doc/design/av_study.md}
 \begin{itemize}
 \item \textbf{Shock width.} At order 2, 1.5 to 2.6 cells from 10\% to 90\%
   of the velocity jump; at order 1, 3.7 to 8.8 cells, wider for weaker
-  shocks (aluminum, $u_p$ from 0.5 to 2~km/s, 25 and 100 cells per mm).
+  shocks (aluminum, $u_p$ from 0.5~km/s to 2~km/s, 25 and 100 cells per mm).
 \item \textbf{At a free surface,} order 2 overshoots the exact velocity by
   0.37\% to 0.39\% when a shock arrives, on every mesh from 25 to 1600 cells
   per mm, and its plateau converges to the exact value. Method AV
@@ -522,5 +524,5 @@ Against exact answers and method AV, in \code{doc/design/av_study.md}
 \end{itemize}
 
 Method AV remains the class project's method. Method RS at order 2 is the
-better choice where the measurement is a free surface's velocity, or a
-detonation front's speed on a coarse mesh.
+better choice where the measurement is a free-surface velocity, or the
+speed of a detonation front on a coarse mesh.

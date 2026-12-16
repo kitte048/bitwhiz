@@ -61,7 +61,7 @@ by the new velocity.}
 \end{figure}
 
 \paragraph{The steps.} $\Delta t^n$ is the step from $n$ to $n + 1$. The
-velocity's step, from $n - \tfrac{1}{2}$ to $n + \tfrac{1}{2}$, is the
+step of the velocity, from $n - \tfrac{1}{2}$ to $n + \tfrac{1}{2}$, is the
 mean of the previous step and the current one,
 \begin{equation}
 \Delta t^{n-1/2} = \tfrac{1}{2}\bigl(\Delta t^{n-1} + \Delta t^n\bigr),
@@ -79,7 +79,7 @@ $t = 0$ stands in for the one at $-\tfrac{1}{2}$, and $\Delta t^{-1} =
 Apply the momentum balance of a slab, \cref{eq:cm-cell}, to the slab
 between the centers of cells $k$ and $k + 1$: its mass is the node mass,
 its velocity the face's, and the stresses on it are those at the two
-centers, $\sigma = -(P + q)$. Over the velocity's step,
+centers, $\sigma = -(P + q)$. Over the velocity step,
 \begin{equation}
 u^{n+1/2}_{k+1/2} = u^{n-1/2}_{k+1/2}
   + \frac{\Delta t^{n-1/2}}{m_{k+1/2}}
@@ -201,7 +201,7 @@ cost of the course's scheme (Caramana et~al.\ \cite{caramana1998}).
 \paragraph{Time levels.} The stresses in \cref{eq:av-energy} are those at
 $n$, the start of the step, with the velocities at $n + \tfrac{1}{2}$.
 Total energy is conserved exactly, but the pressure work is taken at the
-step's start: first order in time. The order of accuracy of the whole
+start of the step: first order in time. The order of accuracy of the whole
 scheme on smooth flow has not yet been measured in a test (\code{TODO.md},
 section~8).
 
@@ -214,11 +214,11 @@ burn takes them from the closure of \cref{ch:burning-cell} instead.
 \section{The artificial viscosity}
 \label{sec:av-q}
 
-\Cref{sec:inside-front} showed that any viscous stress that vanishes
-outside a shock, and is positive inside it while the material compresses,
-carries the shock between the right end states, with the right entropy
-jump, in equations that conserve mass, momentum and energy. Method AV's
-is
+\Cref{sec:inside-front} showed what a viscous stress must do. If it
+vanishes outside a shock, and is positive inside it while the material
+compresses, it carries the shock between the right end states, with the
+right entropy jump, in any equations that conserve mass, momentum and
+energy. Method AV's viscosity is
 \begin{equation}
 q^{n+1}_k =
 \begin{cases}
@@ -240,10 +240,11 @@ velocity jump, positive while it is squeezed, and $B_L$ and $B_Q$ deck keys
   acts as a viscosity $B_Q\,\rho\,\Delta x^2|\partial u/\partial x|$ that
   grows with the velocity gradient and scales with the cell: it spreads
   every shock over a few cells, whatever its strength, and vanishes as the
-  mesh refines. Measured in \bw\ (aluminum, $u_p$ from 0.5 to 2~km/s, 25 and
-  100 cells per mm), a shock's velocity rises from 10\% to 90\% of its jump
-  across 2.1 to 3.2 cells with the default $B_Q = 2$; 1.6 to 2.8 with $B_Q =
-  1$; 2.8 to 3.7 with $B_Q = 4$ (\code{checks/ch4_av.py}).
+  mesh refines. Measured in \bw\ (aluminum, $u_p$ from 0.5~km/s to 2~km/s,
+  25 and 100 cells per mm), the velocity rises from 10\% to 90\% of its
+  jump across a width that grows with $B_Q$: 1.6 to 2.8 cells with $B_Q =
+  1$, 2.1 to 3.2 cells with the default $B_Q = 2$, and 2.8 to 3.7 cells
+  with $B_Q = 4$ (\code{checks/ch4_av.py}).
 \item \textbf{The linear term} damps the ringing a quadratic viscosity
   alone leaves behind a shock, where $\Delta u$ is small.
 \item \textbf{The switch} is the second law of \cref{sec:entropy}: $q$ is
@@ -269,7 +270,7 @@ sound wave), carried with the flow, to cross it,
 \label{eq:av-cfl}
 \end{equation}
 \trace{modules/av_mod.f95}{cell_dt}{compare_g1.py}
-with CFL a deck key (\key{CFL}, 0.6 by default). In a Lagrangian mesh the
+with CFL as a deck key (\key{CFL}, 0.6 by default). In a Lagrangian mesh the
 flow does not cross cells, so $|\bar u|$ only shortens the step. The
 limit does not include $q$; the default safety factor has been enough for
 every deck tested.
@@ -298,7 +299,7 @@ the loops, in the order listed:
   new state (\cref{sec:lead-shock}).
 \end{enumerate}
 
-Each loop reads only what the loop before it wrote, and each place's update
+Each loop reads only what the loop before it wrote, and the update at each place
 reads only its neighbors, so the loops run in parallel with OpenMP and give
 the serial answer bit for bit, on any number of threads
 (\cref{ch:verification}).

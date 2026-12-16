@@ -52,3 +52,27 @@ them). The PDF is not kept in git; it is attached to each release
   they help, American spelling, bitwhiz's units. Open literature only.
 - **Symbols.** Defined once in the preamble where they recur (`\thv` for
   vartheta, `\Ps`, `\Pg`, ...) and listed in Appendix A.
+- **Units on numbers.** A unit symbol goes on every number of a range, as
+  NIST's SI guide asks: 10\% to 90\%, 0.5~km/s to 2~km/s, 135~K to
+  438~K, never "10 to 90\%". A list may carry its unit once, at its end
+  (3.3, 4.5 and 7.8~mm). Unit names are lower case (kelvin, pascal); only
+  the symbols are capitalized.
+- **Possessives.** Not on inanimate nouns where a compound or an "of"
+  reads as well: "the shock state", "the free-surface velocity", "the speed
+  of the front", not "the shock's state" (DK's review of 1.9.1).
+
+## Review and freeze
+
+The manual's text was read from start to end by DK at 1.9.1 (Dec 15,
+2026), after each chapter's own read as it was written. From then on:
+
+- **A reviewed chapter changes only by targeted edits:** a fix, a number the
+  code changed, a new section for a new feature. Each such change is listed
+  in Appendix C, with the release and what changed, so the review stays
+  valid for every part that did not.
+- **New material** (chapter 9, and any new chapter or section) meets the
+  same standard before it joins: its derivations checked by a script in
+  `checks/`, every computed equation trace-tagged, a read against the code,
+  and DK's read.
+- **The manual has its own version** (M2 when this review's edits are in),
+  recorded in Appendix C beside the bitwhiz release it was checked against.

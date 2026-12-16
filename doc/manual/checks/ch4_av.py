@@ -139,3 +139,36 @@ else:
        min(ws2) > 2.0 and max(ws2) < 3.5)
     ok('the width grows with BQ', all(widths[(v, z, 1)] < widths[(v, z, 2)]
        < widths[(v, z, 4)] for v in (1, 2, 4) for z in (25, 100)))
+
+    #*** Inside the smeared shock (chapter 3, sec:inside-front): at the
+    #    'mid' tracer, every cycle, aluminum shocked to 18.46 GPa at 25
+    #    zones/mm, the points (V, P + q) lie near the Rayleigh line and the
+    #    points (V, P) fall below it. The rising front only: from P + q
+    #    above 5 % of P1 to the first cycle after it with q = 0.
+    with tempfile.TemporaryDirectory() as tmp:
+        d = base.replace('title = fs_square', 'title = rl')
+        open(os.path.join(tmp, 'rl.deck'), 'w').write(d)
+        subprocess.run([exe, 'rl.deck'], cwd=tmp, check=True,
+                       stdout=subprocess.DEVNULL)
+        lines = open(os.path.join(tmp, 'rl.tracers.csv')).read().split('\n')
+    hdr = [h.strip() for h in lines[0].split(',')]
+    rows = [[float(x) for x in l.split(',')] for l in lines[2:]
+            if l and not l.startswith('#')]
+    iP, iQ, iR = hdr.index('GPA.mid'), hdr.index('Q.mid'), hdr.index('RHO.mid')
+    R0a, usa = 2.78, 5.30 + 1.34*1.0
+    P1 = R0a*usa*1.0
+    front, done = [], False
+    for r in rows:
+        if r[iP] + r[iQ] > 0.05*P1 and not done:
+            front.append(r)
+            if r[iQ] == 0 and len(front) > 2:
+                done = True
+    front = [r for r in front if r[iQ] > 0]
+    PR = lambda r: (R0a*usa)**2*(1/R0a - 1/r[iR])
+    epq = max(abs(r[iP] + r[iQ] - PR(r)) for r in front)/P1
+    ep = max(abs(r[iP] - PR(r)) for r in front)/P1
+    print('     %d points in the front: |P + q - P_R| up to %.1f %% of P1, '
+          '|P - P_R| up to %.1f %%' % (len(front), 100*epq, 100*ep))
+    ok('inside the front, P + q follows the Rayleigh line (within 3 % of P1) '
+       'and P alone falls up to about 10 % below it',
+       len(front) >= 5 and epq < 0.03 and 0.07 < ep < 0.12)

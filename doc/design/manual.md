@@ -279,3 +279,15 @@ relation, sympy); the class problem's first shock in Material X (a table,
 433 to 736 K); choosing the constants (G0 by Gruneisen's relation and by 2
 S1 - 1, CV by Dulong-Petit). Figure: aluminum in the P-V plane, two panels.
 Chapter 4's opening no longer names the Hydrocode sheet's path (DK).
+
+DK's read of the whole manual at 1.9.1 (Dec 15, 2026), from start to end:
+style, citations, figures and decisions (Appendix D and any implied
+materials library removed; the look of the course's summation documents, a
+later round; a note on how the manual was written; the review-and-freeze
+policy, `doc/manual/README.md`; HALO's concepts cited to Menikoff and Shaw,
+and Hill, Zimmermann and Nichols). Applied in three batches. Batch 1,
+chapters 1 to 5: the fundamental derivative (no expansion shocks for the
+class materials, `checks/ch3_shocks.py`), P + q on the Rayleigh line at a
+tracer (`checks/ch4_av.py`), Fig. 3.3's labels, Fig. 5.1(b)'s acoustic
+lines dash-dot, Hancock's predictor cited (van Leer 1984, Toro 2009),
+units on every number of a range, possessives on inanimate nouns, wording.

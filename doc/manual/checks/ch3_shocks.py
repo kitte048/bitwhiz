@@ -182,3 +182,50 @@ ok('U_s(0) = C0', sp.simplify(Ue.subs(et, 0) - C0s) == 0)
 #     = q (V0 - V)/2, from section 2 above with P = P_R - q.
 Hres = (ex - (V0 - Vx)*(PR - q)/2).subs({P0: 0, e0: 0})
 zero('inside: H = e - (V0 - V) P/2 = q (V0 - V)/2', Hres - q*(V0 - Vx)/2)
+
+#*** 7. Shocks compress: the fundamental derivative G = 1 + (rho/c)(dc/drho)_s
+#     on each class material's isentrope from rest, 0.3 to 1.39 rho0 (the
+#     expansion cubic below rho0, module eos), wherever its sound speed is
+#     real (deep in tension c^2 reaches 0, and a cell there becomes void,
+#     chapter 6), stays positive, so none of them admits an expansion
+#     (rarefaction) shock. RK4 in floats on
+#     de/drho = P/rho^2, c^2 = dP_S/drho by differences.
+import math
+def Pi_f(r, m):
+    R0, C0, S1, S2, G0 = m
+    if r < R0:
+        x = r - R0
+        a1 = C0**2
+        a2 = C0**2/R0*(4*S1 - 2 - G0)
+        a3 = 6*C0**2/R0**2*(3*S1**2 - 4*S1 - G0*S1 + G0 + 2*S2 + 1)
+        return x*(a1 + x*(a2/2 + x*a3/6))
+    e_ = (r - R0)/r
+    a = 1 - S1*e_
+    us = 2*C0/(a + math.sqrt(a*a - 4*S2*e_*e_))
+    return R0*e_*us**2*(1 - G0*e_/2)
+gmin = {}
+for name, m in (('Ta', (16.65, 3.40, 1.20, 0.0, 1.60)), ('Al', (2.78, 5.30, 1.34, 0.0, 2.00)),
+                ('MatX', (1.60, 2.50, 1.80, -0.10, 1.20)), ('PMMA', (1.187, 2.55, 1.54, 0.0, 0.90))):
+    R0, G0 = m[0], m[4]
+    f = lambda r, e: (R0*G0*e + Pi_f(r, m))/r**2
+    g = 1e9
+    for r1 in (0.3*R0, 1.39*R0):
+        N = 4000
+        h = (r1 - R0)/N
+        r, e, pts = R0, 0.0, []
+        for _ in range(N):
+            k1 = f(r, e); k2 = f(r + h/2, e + h/2*k1)
+            k3 = f(r + h/2, e + h/2*k2); k4 = f(r + h, e + h*k3)
+            e += h/6*(k1 + 2*k2 + 2*k3 + k4); r += h
+            pts.append((r, R0*G0*e + Pi_f(r, m)))
+        for i in range(1, len(pts) - 1):
+            (ra, pa), (rb, pb), (rc, pc) = pts[i-1], pts[i], pts[i+1]
+            c2 = (pc - pa)/(rc - ra)
+            dc2 = ((pc - pb)/(rc - rb) - (pb - pa)/(rb - ra))/((rc - ra)/2)
+            if c2 > 0:                       # past c = 0 a cell is void
+                g = min(g, 1 + rb*dc2/(2*c2))
+    gmin[name] = g
+ok('fundamental derivative > 0 on each isentrope from rest, 0.3 to 1.39 rho0, '
+   'where c is real '
+   '(min: ' + ', '.join('%s %.2f' % kv for kv in gmin.items()) + ')',
+   all(v > 0 for v in gmin.values()) and abs(gmin['MatX'] - 0.77) < 0.02)

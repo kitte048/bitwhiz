@@ -12,12 +12,12 @@ energy jump. This chapter derives the jump conditions across a shock from
 the balance laws of \cref{ch:continuum}. They depend only on the states on
 either side of the front, not on what happens inside it. The chapter then
 looks inside the front, and finds the idea that both of \bw's numerical
-methods rely on: conservation fixes the size of a shock's jump, but not its
+methods rely on: conservation fixes the size of the jump across a shock, but not its
 thickness, so a numerical method may spread a shock over a few cells and
 still get the jump right. The development follows the ME~697 course (its Units~3 to~6).
 
 States are numbered as in the course: 0 ahead of the shock (the material
-at rest), 1 behind it. $U_s$ is the shock's speed and $u_p$ the particle
+at rest), 1 behind it. $U_s$ is the shock speed and $u_p$ the particle
 velocity behind it, both in the laboratory, into material at rest.
 
 \section{A steady shock of finite thickness}
@@ -25,7 +25,7 @@ velocity behind it, both in the laboratory, into material at rest.
 
 A real shock is not a discontinuity. It has a structure, a few mean free
 paths to a few micrometers wide, inside which viscosity (or, in a
-calculation, artificial viscosity) turns the flow's kinetic energy into
+calculation, artificial viscosity) turns the kinetic energy of the flow into
 heat. Suppose the front is \emph{steady}: it moves at a constant speed
 $U_s$ and keeps its shape. In a frame that moves with it, nothing changes
 in time. Material enters from the left at speed $U_s$ in the state 0,
@@ -97,7 +97,7 @@ U_s^2 = V_0^2\,\frac{P_1 - P_0}{V_0 - V_1}.
 \end{equation}
 A shock into material moving at $u_i$ is the same shock seen from a frame
 moving with the material: replace $u_p$ by $u_1 - u_i$ and $U_s$ by the
-shock's speed relative to the material, for a shock running to the right,
+shock speed relative to the material, for a shock running to the right,
 and by $u_i - u_1$ for one running to the left.
 
 For \bw's materials, which start at rest at zero pressure and zero
@@ -116,7 +116,7 @@ P_1 - P_0 = \dot m''^2 (V_0 - V_1),
 \end{equation}
 a straight line in the $P$--$V$ plane through the state ahead, with slope
 $-\dot m''^2 = -\rhoz^2 U_s^2$. Its slope is set by
-the shock's speed, so a faster shock has a steeper line
+the shock speed, so a faster shock has a steeper line
 (\cref{fig:rayleigh}).
 
 Three jump conditions relate five unknowns, $\rho_1$, $P_1$, $e_1$, $u_p$
@@ -171,7 +171,7 @@ Hugoniot as the reference curve of its Mie--Gr\"uneisen equation of state
 The entropy is not conserved, and its source, $\rho\,Ds/Dt = -(q/T)\,
 \partial u/\partial x$ (\cref{sec:entropy}), is \emph{not} a perfect
 derivative: entropy is made inside the front, and how it is made depends on
-the front's structure. The transport theorem, however, still fixes how
+the structure of the front. The transport theorem, however, still fixes how
 much; with $\phi = \rho s$ in \cref{eq:sh-cv},
 \begin{equation}
 \int_a^b \rho\,\frac{Ds}{Dt}\,\dd\hat x = \dot m''\,(s_1 - s_0) \ge 0 .
@@ -179,7 +179,7 @@ much; with $\phi = \rho s$ in \cref{eq:sh-cv},
 \end{equation}
 The end states, fixed by the jump conditions, fix the entropy jump. The
 mechanism inside (molecular viscosity, a numerical viscosity) sets only
-the front's thickness. This is the fact a numerical method needs, and the
+the thickness of the front. This is the fact a numerical method needs, and the
 next sections use it.
 
 Two consequences:
@@ -189,7 +189,11 @@ Two consequences:
   the materials of shock physics, whose isentropes curve upward in the
   $P$--$V$ plane, entropy rises along the Hugoniot with compression, so
   only compressive shocks exist. A release is a smooth, isentropic wave, not
-  a shock.
+  a shock. An expansion shock would need isentropes that curve the other
+  way (a negative fundamental derivative); none of the class deck's
+  materials has them (\code{checks/ch3_shocks.py}).
+  % SCOPE: expansion shocks. bitwhiz's methods could not hold one: AV's q
+  % acts only in compression, and RS's acoustic solver has no entropy test.
 \item \textbf{Weak shocks are nearly isentropic.} The Hugoniot and the
   isentrope through the state 0 have the same slope and the same curvature
   there; they part only at third order in the strength, $P_H - P_S \propto
@@ -210,7 +214,7 @@ material ahead receives no signal before the shock arrives. The second
 means that any disturbance behind the shock catches up with it and joins
 it, which keeps a compressive front sharp and steady. Both hold for every
 Hugoniot in the class deck (aluminum, Material X, PMMA, tantalum) for
-$u_p$ from 0.1 to 3~km/s; $(U_s - u_p)/c_1$ is at most 0.98.
+$u_p$ from 0.1~km/s to 3~km/s; $(U_s - u_p)/c_1$ is at most 0.98.
 
 The jump in pressure for a jump in velocity is the \emph{shock
 impedance},
@@ -308,13 +312,20 @@ is also the quantity \bw's lead-shock detector watches: with $P_0 = e_0 =
 0$, \cref{eq:sh-inside} gives its Hugoniot residual as $\tfrac{1}{2}q(V_0
 - V)$ (\cref{eq:hugoniot-q}).
 
+A computed shock shows the same thing. Record a tracer inside method AV's
+smeared front at every cycle (aluminum shocked to 18.5~GPa, 25 cells per
+mm) and plot its states: the points $(V, P + q)$ stay within about 2\% of $P_1$
+from the Rayleigh line, while the points $(V, P)$ fall as much as 10\% below
+it (\code{checks/ch4_av.py}). A handful of tracer points that ``follow the
+Rayleigh line'' are following it in $P + q$, not in the pressure alone.
+
 \paragraph{The step to the numerics.} Nothing above depends on what $q$ is,
 only that it vanishes outside the front and is positive inside it while
 the material compresses. A physical viscosity gives a front a few
 nanometers to micrometers wide. A mesh cannot resolve that, and does not
 need to: any $q$ that obeys those two rules, and is used in equations that
 conserve mass, momentum and energy, carries the shock from the right state
-0 to the right state 1, with the right entropy jump, and the shock's width
+0 to the right state 1, with the right entropy jump, and the width of the shock
 is whatever $q$ makes it. Method AV (\cref{ch:method-av}) chooses a $q$ that
 spreads every shock over a few cells, whatever its strength. Method RS
 (\cref{ch:method-rs}) has no $q$: at each face it solves a small Riemann

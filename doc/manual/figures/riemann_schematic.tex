@@ -12,6 +12,10 @@
 %      and +Z_R. The legend has three entries: open (fan), closed (shock),
 %      dashed (not yet known). The sheet drew both outer waves open in both
 %      panels, which read as two rarefactions.
+%  MANUAL CHANGES (DK's review of 1.9.1, Dec 15, 2026):
+%   3. Panel (b)'s two lines drawn dash-dot (acoustic, not shocks); drawn
+%      solid, they read as two shocks. The legend defines only what the
+%      panels draw: (a)'s dashed wedge and (b)'s dash-dot line.
 % =====================================================================
 \documentclass[tikz,border=10pt]{standalone}
 \usepackage{amsmath}
@@ -87,6 +91,8 @@
   edgeL/.style  = {oiblue, line width=1.2pt},
   edgeR/.style  = {oiorange, line width=1.2pt},
   openL/.style  = {oiblue, line width=1.2pt, densely dashed},
+  acL/.style    = {oiblue, line width=1.2pt, dash pattern=on 7pt off 2pt on 1.5pt off 2pt},
+  acR/.style    = {oiorange, line width=1.2pt, dash pattern=on 7pt off 2pt on 1.5pt off 2pt},
   openR/.style  = {oiorange, line width=1.2pt, densely dashed},
   contact/.style= {slate, line width=1.3pt},
   reg/.style    = {font=\normalsize, text=slate},
@@ -144,8 +150,8 @@
       {$\lambda_1 = u-c_s$\quad $\lambda_2 = u$\quad $\lambda_3 = u+c_s$};
 
 % ================= PANEL (b):  t -- h,  Lagrangian =================
-  \draw[edgeL]   ({Xb(0)},{T(0)}) -- ({Xb(-1.175)},{T(1.15)});
-  \draw[edgeR]   ({Xb(0)},{T(0)}) -- ({Xb(1.175)},{T(1.15)});
+  \draw[acL]     ({Xb(0)},{T(0)}) -- ({Xb(-1.175)},{T(1.15)});
+  \draw[acR]     ({Xb(0)},{T(0)}) -- ({Xb(1.175)},{T(1.15)});
   \draw[contact] ({Xb(0)},{T(0)}) -- ({Xb(0)},{T(1.15)});
   \fill[slate]   ({Xb(0)},{T(0)}) circle (2.0pt);
 
@@ -177,31 +183,28 @@
       {All slopes are inverse wave speeds, i.e., $1/\lambda_i$\\
        In panel (b), $\lambda_2 = 0$ sends that slope to infinity.};
 
-% ================= LEGEND: what the wedge width means =================
+% ================= LEGEND: only what the panels draw =================
   \begin{scope}[shift={(7.55,-4.68)}]
-    % dashed wedge -> not yet known
-    \fill[oiblue!18] (-3.80,0) -- (-4.20,0.95) -- (-3.40,0.95) -- cycle;
-    \draw[openL] (-3.80,0) -- (-4.20,0.95);
-    \draw[openL] (-3.80,0) -- (-3.40,0.95);
-    \fill[slate] (-3.80,0) circle (1.5pt);
-    \node[wlab, anchor=north, align=center] at (-3.80,-0.12)
-        {edges \emph{dashed}\\ not yet known};
-    % open wedge -> rarefaction
-    \fill[oiblue!18] (0,0) -- (-0.40,0.95) -- (0.40,0.95) -- cycle;
-    \draw[edgeL] (0,0) -- (-0.40,0.95);
-    \draw[edgeL] (0,0) -- (0.40,0.95);
-    \fill[slate] (0,0) circle (1.5pt);
-    \node[wlab, anchor=north, align=center] at (0,-0.12)
-        {wedge \emph{open}\\ rarefaction fan};
-    % closed wedge -> shock
-    \draw[edgeR] (3.80,0) -- (3.80,0.95);
-    \fill[slate] (3.80,0) circle (1.5pt);
-    \node[wlab, anchor=north, align=center] at (3.80,-0.12)
-        {wedge \emph{closed}\\ shock};
-    \node[wlab, anchor=north, text width=13.5cm, align=center] at (0,-1.15)
-        {\emph{Three waves, always. In (a) each outer wave may be a shock or
-         a fan, depending on the two states. In (b), the acoustic
-         approximation, each is a single line.}};
+    % panel (a): the dashed wedge, a wave whose type is not yet known
+    \fill[oiblue!18] (-3.20,0) -- (-3.60,0.95) -- (-2.80,0.95) -- cycle;
+    \draw[openL] (-3.20,0) -- (-3.60,0.95);
+    \draw[openL] (-3.20,0) -- (-2.80,0.95);
+    \fill[slate] (-3.20,0) circle (1.5pt);
+    \node[wlab, anchor=north, align=center] at (-3.20,-0.12)
+        {(a) \emph{dashed wedge}: a shock or a fan,\\
+         not yet known (it opens into a fan,\\
+         or closes to one line, a shock)};
+    % panel (b): one dash-dot line, an acoustic wave
+    \draw[acR] (3.20,0) -- (3.20,0.95);
+    \fill[slate] (3.20,0) circle (1.5pt);
+    \node[wlab, anchor=north, align=center] at (3.20,-0.12)
+        {(b) \emph{dash-dot line}: an acoustic wave,\\
+         one characteristic at $\mp Z$,\\
+         neither a shock nor a fan};
+    \node[wlab, anchor=north, text width=13.5cm, align=center] at (0,-1.75)
+        {\emph{Three waves, always. Which kind each outer wave is depends on
+         the two states; the acoustic approximation makes each a single
+         line.}};
   \end{scope}
 
 \end{tikzpicture}
