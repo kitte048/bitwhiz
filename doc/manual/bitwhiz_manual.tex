@@ -22,6 +22,10 @@
 \usepackage[many]{tcolorbox}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{etoc}
+\etocchecksemptiness   % a chapter without sections: no list, no page break
+\usepackage{pdfpages}
 \PassOptionsToPackage{obeyspaces,spaces}{url}   % \code{make test}: keep its space
 \usepackage{xurl}
 \urlstyle{tt}
@@ -38,6 +42,12 @@
 \definecolor{oiblue}{HTML}{0072B2}
 \definecolor{oivermil}{HTML}{D55E00}
 \definecolor{tracegray}{HTML}{6B7785}
+%*** Purdue's golds, for the cover, the contents and the chapter openers
+%*** (the course summation's look, its orange made gold): Boilermaker
+%*** Gold for rules, Aged Gold for text on white, where the lighter gold
+%*** would be too faint.
+\definecolor{pgold}{HTML}{CFB991}
+\definecolor{pagedgold}{HTML}{8E6F3E}
 
 %*** The version, from the build (make manual passes git describe).
 \providecommand{\bwversion}{(development copy)}
@@ -49,14 +59,80 @@
 \fancyhead[R]{\small\nouppercase{\leftmark}}
 \fancyfoot[C]{\small\thepage}
 \fancyfoot[R]{\small\color{tracegray}\bwversion}
-\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrulewidth}{0.6pt}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}%
   \fancyfoot[R]{\small\color{tracegray}\bwversion}%
   \renewcommand{\headrulewidth}{0pt}}
 
-\titleformat{\chapter}[display]{\normalfont\bfseries\color{slate}}%
-  {\large\chaptertitlename\ \thechapter}{4pt}{\LARGE}
-\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt
+  {\color{pgold}\hrule height\headrulewidth}\fi}
+
+%*** Headings in Helvetica (as the course summation), the text and the
+%*** math in Latin Modern as before.
+\newcommand{\hv}{\fontfamily{phv}\selectfont}
+
+%*** A chapter opens on its own page, as a unit of the course summation
+%*** does: "Chapter N" in gold, its title, a gold rule, and what is in it
+%*** (its sections, with pages). The rest of the chapter starts on the
+%*** next page; a chapter without sections goes on below the rule.
+\newcommand{\goldrule}[1][2pt]{\par\vspace{6pt}%
+  \begingroup\color{pgold}\hrule height #1\endgroup}
+\newcommand{\dotsfill}{\leaders\hbox to 5pt{\hss\textcolor{slate!40}{.}\hss}\hfill}
+\makeatletter
+\def\bw@appapp{\appendixname}
+\newcommand{\inthischapter}{\ifx\@chapapp\bw@appapp
+  In this appendix\else In this chapter\fi}
+\makeatother
+\newcommand{\chapterlocaltoc}{%
+  \begingroup
+  \etocsetnexttocdepth{section}%
+  \etocsetstyle{section}%
+    {\vspace{30pt}%
+     {\hv\bfseries\fontsize{13}{16}\selectfont\color{slate}\inthischapter\par}%
+     \vspace{6pt}}%
+    {\par\addvspace{5pt}}%
+    {{\hv\mdseries\fontsize{11}{14}\selectfont\color{slate}%
+      \leftskip=3.2em \rightskip=3em plus 1fil \parfillskip=-\rightskip
+      \noindent\hspace*{-3.2em}%
+      \makebox[3.2em][l]{\color{pagedgold}\bfseries\etocnumber}%
+      \etocname\nobreak\dotsfill\nobreak
+      \makebox[3em][r]{\etocpage}\par}}%
+    {}%
+  \etocsettocstyle{}{}%
+  \localtableofcontents
+  \endgroup
+  \etocifwasempty{\vspace{18pt}}{\clearpage}}
+\titleformat{\chapter}[display]%
+  {\hv\bfseries\color{slate}}%
+  {\fontsize{15}{18}\selectfont\color{pagedgold}\chaptertitlename\ \thechapter}%
+  {8pt}%
+  {\fontsize{26}{31}\selectfont\raggedright}%
+  [\goldrule\chapterlocaltoc]
+\titleformat{name=\chapter,numberless}[block]%
+  {\hv\bfseries\color{slate}}{}{0pt}%
+  {\fontsize{26}{31}\selectfont\raggedright}%
+  [\goldrule\vspace{18pt}]
+\titlespacing*{\chapter}{0pt}{80pt}{0pt}
+
+%*** Sections and paragraphs in slate Helvetica, numbers in gold.
+\titleformat{\section}{\hv\Large\bfseries\color{slate}}%
+  {\textcolor{pagedgold}{\thesection}}{0.8em}{}
+\titleformat{\subsection}{\hv\large\bfseries\color{slate}}%
+  {\textcolor{pagedgold}{\thesubsection}}{0.8em}{}
+\titleformat{\paragraph}[runin]{\hv\bfseries\color{slate}}%
+  {\theparagraph}{1em}{}
+
+%*** The contents, as the course summation's: chapters bold, in slate
+%*** Helvetica; sections indented under them; dotted leaders.
+\titlecontents{chapter}[0pt]{\addvspace{9pt}\hv\bfseries\color{slate}}%
+  {\makebox[2.2em][l]{\color{pagedgold}\thecontentslabel}}{}%
+  {\nobreak\dotsfill\contentspage}
+\titlecontents{section}[2.2em]{\addvspace{1pt}\hv\small\color{slate}}%
+  {\makebox[2.6em][l]{\thecontentslabel}}{}%
+  {\nobreak\dotsfill\contentspage}
+\titlecontents{subsection}[4.8em]{\hv\footnotesize\color{slate!85}}%
+  {\makebox[3.2em][l]{\thecontentslabel}}{}%
+  {\nobreak\dotsfill\contentspage}
 
 %*** Names in the code: \code{tc_rate} (underscores as they are).
 \newcommand{\code}[1]{\nolinkurl{#1}}   % breaks after / and _ (xurl)
@@ -111,26 +187,12 @@
 
 \begin{document}
 
-\begin{titlepage}
-\centering
-\vspace*{1.5in}
-{\Huge\bfseries\color{slate} \textsf{bitwhiz}\par}
-\vspace{10pt}
-{\LARGE Theory and Verification Manual\par}
-\vspace{24pt}
-{\large A one-dimensional Lagrangian hydrocode for shock and detonation
-physics, and a home for open source burn models\par}
-\vspace{36pt}
-{\large D. E. Kittell (with Claude)\par}
-\vspace{12pt}
-{\normalsize \bwversion\par}
-\vfill
-{\small
-Source: \url{https://github.com/kitte048/bitwhiz}\quad
-Archive: doi:10.5281/zenodo.23999297 (all versions)\\[4pt]
-Copyright 2026 D. E. Kittell. Licensed under the Apache License,
-Version 2.0, as the code is.\par}
-\end{titlepage}
+%*** The cover: figures/cover.pdf (its own file, built first), with the
+%*** version from the build written on it.
+\includepdf[pages=1,noautoscale,pagecommand={\thispagestyle{empty}},
+  picturecommand={\put(60bp,108bp){\hv\fontsize{12}{14}\selectfont
+    \color{slate!20}\bwversion}}]{figures/cover.pdf}
+
 
 \pagenumbering{roman}
 \tableofcontents

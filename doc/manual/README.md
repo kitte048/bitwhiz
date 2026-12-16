@@ -20,9 +20,10 @@ them). The PDF is not kept in git; it is attached to each release
 
 | Path | What |
 |---|---|
-| `bitwhiz_manual.tex` | the preamble, the macros below, the title page, the chapter list |
+| `bitwhiz_manual.tex` | the preamble, the macros below, the cover's placement, the chapter list; its look (the cover, the contents, a page opening each chapter, headings in Helvetica, Purdue's golds) follows the ME 697 course summation documents |
 | `chapters/ch*.tex`, `chapters/app*.tex` | one file per chapter and appendix; `references.tex` the bibliography |
 | `figures/*.tex` | each figure's source (standalone TikZ/pgfplots), built to PDF by `make manual` |
+| `figures/cover.tex` | the cover, a letter page; its curves are written and checked by `checks/cover.py` (run it with `--write` after a change to Material X or the closure) |
 | `checks/*.py` | the manual's closed forms derived from their definitions (sympy, mpmath): `python3 doc/manual/checks/ch7_closure.py` prints `ok` per check |
 
 ## Writing here

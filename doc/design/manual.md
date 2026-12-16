@@ -305,3 +305,26 @@ input/README.md by `checks/appB_keys.py`; Appendix A's entries each standing
 alone, its table ruled at every page break, "Names in the code" rewritten;
 Appendix C's internal tags out and an M2 row; references corrected (DK's
 list, Wood confirmed); chapter 1's "How this manual was written" (DK's R2).
+
+The course look (DK's R1, Dec 15, 2026): the manual dressed as the ME 697
+course summation documents (Unit 13's equation-sheet companion), with
+Purdue's golds (Boilermaker Gold CFB991 for rules, Aged Gold 8E6F3E for
+text on white) in place of the course orange; layout only, no reviewed text
+changed. The cover is `figures/cover.tex`, a letter page placed by
+pdfpages, the version written on it by the build. Its centerpiece was
+first an AV tracer on the Rayleigh line; DK turned it down, since run data
+sits visibly off exact curves and could read as weak verification. It is
+now exact: Material X's Hugoniots from rest in the Us-up plane at lambda =
+0, 0.25, 0.5, 0.75 and 1 (Chapter 7's closure), the line Us = D_CJ, the CJ
+state (tangent, up = 2.0833 km/s, 25.000 GPa) and the von Neumann spike
+(2.9744 km/s, 35.69 GPa); `checks/cover.py` computes them, writes the
+coordinates and checks them. S2's bend is drawn, not labeled (DK left it to
+Claude). Found on the way: near the spike the partly burnt curves pass up
+to 2.6 % below the unreacted one, so along the detonation line the pressure
+rises from the spike to about 36.8 GPa near lambda = 0.45 before falling to
+CJ; the check records it, and DK chose not to change the text for it. The
+contents in slate Helvetica with gold numbers and dotted leaders; each
+chapter and appendix opens on its own page ("Chapter N" in gold, the title,
+a gold rule, its sections with pages; one without sections goes on below
+the rule; titlesec and etoc); sections, subsections and paragraphs in slate
+Helvetica, numbers in gold; the header rule gold. 75 pages to 84.
