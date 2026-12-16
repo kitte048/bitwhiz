@@ -69,7 +69,7 @@ P(V, e) = P_H(V) + \rhoz\Gz\bigl(e - e_H(V)\bigr)
         = \rhoz\Gz\,e + \Pi(V),
 \label{eq:mg-p}
 \end{equation}
-with $P_H$ and $e_H$ the Hugoniot's pressure and energy at the same volume.
+with $P_H$ and $e_H$ the pressure and energy on the Hugoniot at the same volume.
 The part that depends on the volume alone is
 \begin{equation}
 \Pi(V) = P_H - \rhoz\Gz\,e_H = P_H\Bigl(1 - \tfrac{1}{2}\Gz\eta\Bigr),
@@ -78,8 +78,8 @@ The part that depends on the volume alone is
 \end{equation}
 since the jump condition \cref{eq:sh-hug-energy} gives $e_H = \tfrac{1}{2}P_H
 (V_0 - V) = \tfrac{1}{2}P_H\,\eta/\rhoz$. $P_H(\eta)$ is
-\cref{eq:sh-hugoniot}, in a form with no zero over zero at rest: at $\eta =
-0$ it gives $U_s = C_0$ and $P_H = 0$, so a cell at rest has $P = 0$
+\cref{eq:sh-hugoniot}, in a form that is never the indeterminate $0/0$ at
+rest, as $P_H = u_p^2/(V_0 - V)$ would be: at $\eta = 0$ it gives $U_s = C_0$ and $P_H = 0$, so a cell at rest has $P = 0$
 exactly.
 \trace{modules/eos_mod.f95}{mg_pressure, mg_ref}{test_eos}
 The code computes $\eta$ as $(\rho - \rhoz)/\rho$, which is exactly zero at
@@ -104,7 +104,7 @@ c^2 = V^2\Bigl(\rhoz\Gz\,P - \Pi'(V)\Bigr).
 \end{equation}
 This holds at any pressure, because $(\partial P/\partial e)_V$ is a
 constant; the code uses that to take the sound speed at a pressure it has
-changed (\cref{sec:spall}). In compression, $\Pi'$ comes from the Hugoniot's
+changed (\cref{sec:spall}). In compression, $\Pi'$ comes from the Hugoniot
 slopes,
 \begin{equation}
 \Pi' = \frac{\dd P_H}{\dd V} - \rhoz\Gz\frac{\dd e_H}{\dd V},
@@ -152,7 +152,7 @@ a_3 &= \frac{6C_0^2}{\rhoz^2}\bigl(3S_1^2 - 4S_1 - \Gz S_1 + \Gz + 2S_2 + 1\bigr
 The coefficients are the Taylor series of the compression form,
 \cref{eq:mg-pi}, at $\rhoz$, to third order. $\Pi$ and its first three
 derivatives are therefore continuous at the reference state, and so are the
-pressure, the sound speed and the sound speed's first two derivatives. The
+pressure, the sound speed and the first two derivatives of the sound speed. The
 unit test checks this continuity numerically on both sides of $\rhoz$. Its
 slope, for \cref{eq:mg-c}, is $\Pi' = -\rho^2(a_1 + a_2 x +
 \tfrac{1}{2}a_3x^2)$.
@@ -174,7 +174,8 @@ materials, 11\% have such a point, the earliest at $\rho = 0.63\,\rhoz$
 \caption{Aluminum as the class deck models it, to scale. (a) Its Hugoniot,
 its isentrope from rest, and the isentrope of the material shocked to
 18.5~GPa ($u_p = 1$~km/s) and released. The three nearly coincide in
-compression. (b) Near $V_0$: the released material is hotter than the
+compression. (b) The box in (a), enlarged, near $V_0$: the released
+material is hotter than the
 isentrope from rest, so it reaches $P = 0$ in expansion, at $V/V_0 = 1.004$,
 on the cubic of \cref{eq:mg-cubic}.}
 \label{fig:mg-al}
@@ -235,7 +236,7 @@ the job of the spall rule, applied by both methods once per cell per step
 \paragraph{The strength to give.} \key{spall_strength} is a positive number
 in GPa; the cell breaks at $P < -\key{spall_strength}$. It should be the
 \emph{dynamic} spall strength, the tension a material holds for the
-fraction of a microsecond a release takes, as a velocimeter's pullback
+fraction of a microsecond a release takes, as the pullback in a velocimeter
 signal measures it. That is several times larger than the static tensile
 strength. The default, 0.01~GPa, breaks a cell at nearly the first sign of
 tension, which is the class project's rule $P \ge 0$ with a little room. The
@@ -289,13 +290,14 @@ This is thermodynamically consistent with \cref{eq:mg-p}. It satisfies the
 Maxwell relation $(\partial e/\partial V)_T = T(\partial P/\partial T)_V -
 P$ identically, with $(\partial P/\partial T)_V = \rhoz\Gz\Cv$, as the check
 script confirms symbolically. The temperature does not feed back into an
-inert cell's pressure; it is reported (the tracer file's \key{TK}, the
-history file's \key{TK}, the run's range in the log). In a burning cell it
-sets the mixture's state (\cref{ch:burning-cell}).
+inert cell's pressure; it is reported (the \key{TK} columns of the tracer
+and history files, and the range of the run in the log). In a burning cell it
+sets the state of the mixture (\cref{ch:burning-cell}).
 
 \paragraph{How a cell carries $e_S$.} Each cell carries its own $e_S$ and
 moves it to its new density once a step, by an exact propagator and a
-three-point Gauss--Legendre quadrature of $\Pi$ (\cref{sec:solid}). A cell
+three-point Gauss--Legendre quadrature of $\Pi$ \cite{abramowitz1964}
+(\cref{sec:solid}). A cell
 compressed again from beyond $V = 2V_0$ starts the integral over from $V_0$,
 because the propagator amplifies any error carried from far expansion.
 
@@ -304,16 +306,16 @@ floored at zero, so the hydrodynamics does no work on it as it opens, while
 its $e_S$ keeps following its volume. Its computed temperature then falls,
 below 0~K for a cell that opens far: in the class problem at 2.00~km/s,
 PMMA's free-surface cell reaches $-4693$~K. \bw\ writes such values as
-computed, and leaves broken cells out of the run's temperature range.
+computed, and leaves broken cells out of the temperature range of the run.
 
 \paragraph{Verified.} Against exact values that \bw's tests compute
 themselves, two independent ways (50 digits, and a second implementation in
 Python): the carried $e_S$ to $10^{-13}$ along a path of 2061 steps out to
-$21\,V_0$ and back, and the first shock's temperature in the class problem
+$21\,V_0$ and back, and the temperature of the first shock in the class problem
 within 0.04\% of its rise (\code{doc/design/materials.md}, ``Temperature
 verification''). Against the gold-standard data, PMMA agrees within 0.03~K;
-Material X's reference temperatures run 0.9 to 4.6~K higher, which traces
-to the reference tool's own cold energy, not to \bw.
+Material X's reference temperatures run 0.9~K to 4.6~K higher, which traces
+to the cold energy of the reference tool itself, not to \bw.
 
 \section{The class problem's first shock}
 \label{sec:mg-class}
@@ -346,12 +348,12 @@ Flyer [km/s] & $u_p$ [km/s] & $P$ [GPa] & $\eta$ & $U_s$ [km/s] &
 \end{tabular}
 \end{table}
 
-Three things stand out. First, Material X is compressed by 19 to 28\%, well
+Three things stand out. First, Material X is compressed by 19\% to 28\%, well
 inside the reach of its Hugoniot; its $S_2 < 0$ gives it no limiting
 compression at all. Second, the sound speed behind each shock exceeds the
-shock's speed relative to the material behind it, $U_s - u_p$, so a
+speed of the shock relative to the material behind it, $U_s - u_p$, so a
 disturbance from behind always catches the front (\cref{sec:shock-impedance}).
-Third, the shock heats Material X by 135 to 438~K. This is the range a burn
+Third, the shock heats Material X by 135~K to 438~K. This is the range a burn
 with a threshold in temperature sees (ThermalCascade,
 \cref{sec:thermalcascade}); between the slowest and the fastest flyer, the
 temperature rise more than triples while the pressure rises by a factor of
@@ -365,9 +367,8 @@ source.
 
 
 \begin{itemize}
-\item \textbf{\key{R0}}, the density at rest, as measured for the sample.
-  A porous or pressed material has its own, lower $\rhoz$ and its own
-  Hugoniot.
+\item \textbf{\key{R0}}, the density at rest of the sample the Hugoniot
+  was measured on. The fit below belongs to that density.
 \item \textbf{\key{C0}, \key{S1}, \key{S2}}, a fit of measured shock and
   particle velocities. Fit over the range of $u_p$ the problem will reach;
   a linear fit to a curved data set is good only over its own range, and
@@ -414,5 +415,3 @@ End Material
 \end{verbatim}
 \end{minipage}
 \end{center}
-\Cref{app:hugoniot} collects $U_s$--$u_p$ fits for the elements from the
-open literature, as a starting point for a deck.

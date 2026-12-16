@@ -40,14 +40,21 @@
   \draw[slate, thick, densely dashed] plot coordinates {(1.0000,0.000) (1.0020,-0.155) (1.0040,-0.309) (1.0060,-0.461) (1.0080,-0.612) (1.0100,-0.760) (1.0120,-0.908) (1.0140,-1.053) (1.0160,-1.197) (1.0180,-1.340) (1.0200,-1.481) (1.0220,-1.620) (1.0240,-1.758) (1.0260,-1.895) (1.0280,-2.030) (1.0300,-2.163) (1.0320,-2.296) (1.0340,-2.426) (1.0360,-2.556) (1.0380,-2.683) (1.0400,-2.810) (1.0420,-2.935) (1.0440,-3.059) (1.0460,-3.181) (1.0480,-3.302) (1.0500,-3.422) (1.0520,-3.541) (1.0540,-3.658) (1.0560,-3.774) (1.0580,-3.888) (1.0600,-4.002) (1.0620,-4.114) (1.0640,-4.225) (1.0660,-4.335) (1.0680,-4.443) (1.0700,-4.550) (1.0720,-4.656) (1.0740,-4.761) (1.0760,-4.865) (1.0780,-4.968) (1.0800,-5.069) (1.0820,-5.170) (1.0840,-5.269) (1.0860,-5.367) (1.0880,-5.464) (1.0900,-5.560) (1.0920,-5.655) (1.0940,-5.748) (1.0960,-5.841) (1.0980,-5.933) (1.1000,-6.023)};
   \draw[oiorange, very thick] plot coordinates {(0.8494,18.459) (0.8544,17.593) (0.8594,16.749) (0.8644,15.928) (0.8694,15.129) (0.8745,14.351) (0.8795,13.594) (0.8845,12.856) (0.8895,12.138) (0.8945,11.439) (0.8995,10.758) (0.9045,10.095) (0.9095,9.450) (0.9146,8.821) (0.9196,8.209) (0.9246,7.613) (0.9296,7.032) (0.9346,6.467) (0.9396,5.916) (0.9446,5.380) (0.9496,4.858) (0.9547,4.349) (0.9597,3.854) (0.9647,3.372) (0.9697,2.902) (0.9747,2.445) (0.9797,1.999) (0.9847,1.566) (0.9897,1.143) (0.9947,0.732) (0.9998,0.332) (1.0048,-0.058) (1.0098,-0.437) (1.0148,-0.807) (1.0198,-1.167) (1.0248,-1.517) (1.0298,-1.857) (1.0348,-2.189) (1.0399,-2.512) (1.0449,-2.826) (1.0499,-3.132) (1.0549,-3.429) (1.0599,-3.719) (1.0649,-4.000) (1.0699,-4.274) (1.0749,-4.541) (1.0800,-4.800) (1.0850,-5.052) (1.0900,-5.297) (1.0950,-5.536) (1.1000,-5.767)};
   \fill[slate] (0.8494,18.459) circle (1.8pt);
-  \node[lab, text=oiblue, anchor=west] at (0.812,28) {Hugoniot};
-  \node[lab, text=oiorange, anchor=west, align=left] at (0.858,20)
+  % a key in the empty upper right, in place of labels on the curves,
+  % which nearly coincide in compression
+  \fill[white] (0.962,14.0) rectangle (1.085,27.5);
+  \draw[oiblue, very thick] (0.965,25.5) -- (0.985,25.5);
+  \node[lab, anchor=west] at (0.988,25.5) {Hugoniot};
+  \draw[slate, thick, densely dashed] (0.965,21.5) -- (0.985,21.5);
+  \node[lab, anchor=west] at (0.988,21.5) {isentrope from rest};
+  \draw[oiorange, very thick] (0.965,17.5) -- (0.985,17.5);
+  \node[lab, anchor=west, align=left] at (0.988,17.5)
     {shocked to 18.5 GPa,\\ then released};
-  \draw[slate, thin, ->] (0.86,2.5) node[lab, anchor=east] {isentrope from rest}
-    -- (0.915,6.3);
   \node[lab, anchor=south] at (0.94,31) {compression};
   \node[lab, anchor=south] at (1.055,31) {expansion};
   \draw[slate, thin] (0.985,-1.6) rectangle (1.025,1.6);
+  \coordinate (boxNE) at (1.025,1.6);
+  \coordinate (boxSE) at (1.025,-1.6);
   \node[lab, font=\sffamily\small\bfseries] at (0.95,-12.5) {(a)};
 \end{scope}
 % ---------------- (b) ----------------
@@ -75,7 +82,13 @@
   \node[lab, text=oiblue, anchor=west] at (0.0005,-0.25) {Hugoniot};
   \draw[slate, thin, ->] (0.021,-1.6) node[lab, anchor=north] {isentrope from rest}
     -- (0.0255,-1.0);
-  \node[lab, font=\sffamily\small\bfseries] at (0.01500,-2.95) {(b)};
+  \node[lab, font=\sffamily\small\bfseries] at (0.01500,-2.95)
+    {(b) the box in (a), enlarged};
+  \coordinate (bNW) at (-0.00100,1.7);
+  \coordinate (bSW) at (-0.00100,-2.1);
 \end{scope}
+% the inset's connectors: the box in (a) to the frame of (b)
+\draw[slate!55, thin, densely dotted] (boxNE) -- (bNW);
+\draw[slate!55, thin, densely dotted] (boxSE) -- (bSW);
 \end{tikzpicture}
 \end{document}

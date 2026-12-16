@@ -291,3 +291,10 @@ class materials, `checks/ch3_shocks.py`), P + q on the Rayleigh line at a
 tracer (`checks/ch4_av.py`), Fig. 3.3's labels, Fig. 5.1(b)'s acoustic
 lines dash-dot, Hancock's predictor cited (van Leer 1984, Toro 2009),
 units on every number of a range, possessives on inanimate nouns, wording.
+Batch 2, chapters 6 to 8: Fig. 6.1 with a key in (a) and (b) marked as the
+box in (a), enlarged; R0 without porosity; Appendix D's pointer gone;
+Gauss-Legendre (Abramowitz and Stegun), Wood, RK4 and Heun (Henrici), KJMA
+(Kolmogorov, Johnson and Mehl, Avrami) and HALO's concepts (Menikoff and
+Shaw; Hill, Zimmermann and Nichols) cited; 12.50 GPa and 7.500 km/s; h
+defined as a time; the (DK) tags and F-12 out; the tantalum-flyer
+sentences; units on ranges; possessives; wording.

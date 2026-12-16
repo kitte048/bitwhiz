@@ -13,8 +13,8 @@ subject of this chapter. \Cref{ch:burn-models} then gives each model's rate.
 \section{What a burn adds to a cell}
 \label{sec:burn-adds}
 
-A material that burns (deck: \key{burn = hvrb} or \key{thermalcascade},
-with \key{eos = mie_gruneisen_t} and \key{products = ideal_gas}) carries one
+A material that burns (deck: \key{burn}, e.g.\ \key{burn = hvrb}, one of
+the six models of \cref{ch:burn-models}, with \key{eos = mie_gruneisen_t} and \key{products = ideal_gas}) carries one
 more number in every cell, the \emph{extent of reaction} $\lam$: the mass
 fraction of the cell that has become detonation products, from $\lam = 0$
 (unreacted) to $\lam = 1$ (burnt out). On a Lagrangian mesh the cell
@@ -31,9 +31,9 @@ are added to the hydrodynamics, and nothing else in the cycle changes:
 
 The chemical energy is carried in $e$ itself: the products' energy is
 measured so that reaction releases the heat of reaction $Q$ into the
-mixture's temperature, at fixed $\rho$ and $e$ (\cref{sec:products}).
+temperature of the mixture, at fixed $\rho$ and $e$ (\cref{sec:products}).
 Burning therefore does no work and adds no energy of its own: total energy
-is conserved exactly as in an inert run, and the run's energy error (the
+is conserved exactly as in an inert run, and the energy error of the run (the
 heartbeat file) is the check.
 
 \section{The unreacted solid}
@@ -46,7 +46,7 @@ temperature at rest \key{T0}). With $\rho\Gamma = \rhoz\Gz$ its pressure is
   \Ps(\rho, e) = \rhoz\Gz\, e + \Pi(\rho),
   \label{eq:mg}
 \end{equation}
-where $\Pi$ depends on the density alone: the Hugoniot's part in
+where $\Pi$ depends on the density alone: the Hugoniot part in
 compression, and a cubic in $\rho - \rhoz$ in expansion (\cref{ch:materials}).
 \trace{modules/eos_mod.f95}{mg_pressure}{test_eos}
 
@@ -82,7 +82,7 @@ its zero-temperature curve plus a thermal part $\thv$, linear in $T$.
 \paragraph{How a cell carries $e_S$.} \Cref{eq:isentrope} is linear in
 $e_S$, so its solution from one compression to the next is exact, except for
 one integral of $\Pi$. \bw\ evaluates that integral by three-point
-Gauss--Legendre quadrature, on pieces no longer than $\Delta\eta = 0.005$. Each cell carries
+Gauss--Legendre quadrature \cite{abramowitz1964}, on pieces no longer than $\Delta\eta = 0.005$. Each cell carries
 its own $e_S$ and moves it to its new density once a step, rather than
 reading a table, so that constants graded cell by cell (planned) need no
 table per material. (Module \code{temperature} calls this carried value
@@ -115,13 +115,15 @@ same place.
 
 A partly burnt cell is a mixture of solid and gas. \bw\ puts both phases at
 the cell's density and at one temperature (\emph{density--temperature
-equilibrium}). The phases' pressures then differ, and the cell's pressure
+equilibrium}). The pressures of the individual phases then differ, and the
+cell's pressure
 is their mass-weighted mean. (Pressure--temperature equilibrium, the common
 alternative, solves for two densities instead.) Because both phases have
 the same density, the products' volume fraction equals their mass fraction:
 $\lam$ is both.
 
-The mixture's energy is the mass-weighted sum of the phases', by
+The energy of the mixture is the mass-weighted sum of the energies of the
+individual phases, by
 \cref{eq:solid-theta,eq:gas}:
 \begin{equation*}
   e = (1 - \lam)\,(e_c + \thv) + \lam\,(\thv - Q).
@@ -151,7 +153,7 @@ burns, as it does in the reaction zone of a detonation.
 
 \paragraph{A check with a closed form.} A cell at rest that burns
 completely at constant volume ($\rho = \rhoz$, $e = 0$) ends at
-$P = (\gamma - 1)\rhoz Q$ and $\thv = Q$: 12.499968~GPa for the class
+$P = (\gamma - 1)\rhoz Q$ and $\thv = Q$: 12.50~GPa for the class
 problem's Material~X ($\rhoz = 1.60$~g/cm$^3$, $\gamma = 2.60$,
 $Q = 4.8828$~kJ/g).
 \trace{modules/mix_mod.f95}{mix_state}{test_hvrb}
@@ -172,16 +174,18 @@ inert material, which may spall).
 \trace{modules/mix_mod.f95}{mix_state, mix_pulls}{test_hvrb}
 
 \paragraph{Held where it first pulled.} A dropped solid does no work, yet as
-the cell stretched its $e_c(\rho)$ went on changing, by
-$\dd e_c = \Pc\,\dd\rho/\rho^2$ (\cref{eq:solid-theta}): energy moved into or
-out of $\thv$ by no force. In runs this drove $\thv$, and $T$, negative
-(to $-4300$~K, Material~X struck at 1~km/s with method AV). So \bw\ stops
+the cell stretches its $e_c(\rho)$ keeps changing, by
+$\dd e_c = \Pc\,\dd\rho/\rho^2$ (\cref{eq:solid-theta}): energy moves into
+or out of $\thv$ with no force to account for it. Before the rule below,
+this drove $\thv$, and $T$, negative in runs (to $-4300$~K, Material~X
+struck at 1~km/s with method AV). So \bw\ stops
 the solid where it first pulls: it cavitates, and the gas fills the rest.
-Each burning cell keeps a hold density $\rho_h$ and the isentrope's energy
+Each burning cell keeps a hold density $\rho_h$ and the energy on the isentrope
 there, $e_{S,h} = e_S(\rho_h)$, set once a step after $\lam$ and $e_S$ are
 updated:
 \begin{itemize}
-\item while the cell is stretched past its hold ($\rho < \rho_h$): kept;
+\item while the cell is stretched past its hold ($\rho < \rho_h$): the hold
+  is kept, $\rho_h$ and $e_{S,h}$ unchanged;
 \item otherwise, if the solid pulls at the cell's own density: $\rho_h =
   \rho$, $e_{S,h} = e_S(\rho)$;
 \item otherwise: not held ($\rho_h = 0$);
@@ -205,7 +209,8 @@ alone expanded the same way.
 \section{The sound speed}
 \label{sec:sound-speed}
 
-The sound speed at fixed $\lam$, of the pressure actually used, is
+The sound speed is taken at fixed $\lam$, from the pressure the cell
+actually uses:
 $c^2 = (\partial P/\partial\rho)_{e,\lam} + (P/\rho^2)(\partial P/\partial
 e)_{\rho,\lam}$. It sets the time step and method AV's viscosity, and method
 RS's impedance; it does not change the converged solution. For the closure
@@ -216,11 +221,12 @@ of \cref{eq:pmix} it is exactly
   \label{eq:c-exact}
 \end{equation}
 with $c_{\mathrm{sol}}$ the inert Mie--Gr\"uneisen sound speed at $(\rho,
-e_c + \thv)$: the mass-weighted mean of the phases' squares, less a term
+e_c + \thv)$: the mass-weighted mean of the squared sound speeds of the
+individual phases, less a term
 from the spread of their two Gr\"uneisen coefficients ($\rhoz\Gz/\rho$ for
 the solid, $\gamma - 1$ for the gas). The mass-weighted mean alone is about
-1~\% high for Material~X; the equal-pressure (Wood) rule would be about
-15~\% low.
+1\% high for Material~X; the equal-pressure rule of Wood \cite{wood1930}
+would be about 15\% low.
 \trace{modules/mix_mod.f95}{mix_state}{test_hvrb}
 
 With the solid dropped (\cref{eq:dropped}), and held (\cref{eq:held}),
@@ -239,10 +245,10 @@ Held and dropped ($s = 0$), \cref{eq:c-held} is $\lam(\gamma-1)\thv\,(1 +
 $\thv \le 0$ (where the gas has no pressure and \cref{eq:c-exact} does not
 hold), \bw\ falls back, in order, to the mass-weighted mean $(1 -
 \lam)c_{\mathrm{sol}}^2 + \lam c_{\mathrm{gas}}^2$ (with $c_{\mathrm{sol}}$
-at $\max(\Ps, 0)$, and at $\rho_h$ if the solid is held), then to the gas's
-alone; if neither is positive the cell has no sound speed, and the run
-stops as it does for an inert cell with none. Which rule gave $c$ is
-returned with it.
+at $\max(\Ps, 0)$, and at $\rho_h$ if the solid is held), then to the sound
+speed of the gas alone; if neither is positive the cell has no sound speed, and the run
+stops as it does for an inert cell with none. Along with $c$, the routine
+returns a flag that says which of these rules gave it.
 \trace{modules/mix_mod.f95}{mix_state}{test_hvrb}
 
 \section{The reaction source for method RS}
@@ -277,13 +283,14 @@ from $\Ps < 0$ to $P \ge 0$).
 \trace{modules/mix_mod.f95}{mix_state}{test_hvrb}
 
 Two choices make the source consistent with the rest of the step. It is held
-constant over the step, from the cell's state at the step's start, as $Z$ is.
-And its rate is the step's own, $r = (\lam^{n+1} - \lam^{n})/\Delta t$ from
-the model's update, not the instantaneous rate at $\lam^n$ (HVRB's is
-infinite at $\lam = 0$ for some exponents, and zero there for others; the
-step's mean is always finite and is the $\lam$ the closure then uses). The
-source shapes only the face pressures the Riemann problem is given; the
-conservative update, and so energy conservation, are untouched. Order 1 has
+constant over the step, from the cell's state at the start of the step, as
+$Z$ is. And its rate is the mean over the step, $r = (\lam^{n+1} -
+\lam^{n})/\Delta t$ from the model's update, not the instantaneous rate at
+$\lam^n$ (HVRB's is infinite at $\lam = 0$ for some exponents, and zero
+there for others; the mean over the step is always finite, and it gives the
+$\lam$ the closure then uses). The source changes only the face pressures
+that the Riemann problems receive. The update itself is still conservative,
+so total energy is still conserved exactly. Order 1 has
 no predictor and no source.
 \trace{modules/burn_mod.f95}{burn_rate_rs}{compare_hvrb.py}
 \trace{modules/rs_mod.f95}{rs_face_states}{compare_hvrb.py}
@@ -318,7 +325,7 @@ with another Material key. \Cref{app:deck-keys} lists them.
 \paragraph{The constants stay constant.} \code{bmod} and \code{bpar} are
 written once, at setup, from the cell's layer. They are protected (no other
 module can assign to them: it does not compile), and the models receive them
-as \code{intent(in)} in pure routines. At the run's end \code{burn_audit}
+as \code{intent(in)} in pure routines. At the end of the run \code{burn_audit}
 fills them again from the layers and compares them bit by bit; a difference
 stops the run with an error, since it could only be a fault in \bw. (Every
 burning deck in \code{make test} runs this audit; that it does stop a run was
@@ -333,8 +340,8 @@ only how \code{bpar} is filled.
 Each model's rate uses the cell's state at the start of the step ($P^n$,
 $T^n$, its history), and $\lam^{n+1}$ then feeds the closure. Where a
 model's reaction topology has a closed form, its step is exact in $\lam$ for
-that rate (\cref{ch:burn-models}); the only error is the rate's, first order
-in $\Delta t$.
+that rate (\cref{ch:burn-models}); the only error is in the rate itself,
+first order in $\Delta t$.
 
 \paragraph{Method AV} (one cycle; \code{maincode}, section~7):
 \begin{enumerate}[label=(\alph*)]
@@ -347,7 +354,7 @@ in $\Delta t$.
   $(\rho, e, \lam)^{n+1}$, a cell at $\lam = 0$ as an inert cell;
 \item the temperatures, $T = \thv/\Cv$ for a burning cell;
 \item for the models that need it, the lead-shock detector, from each
-  cell's state at the step's end (\code{burn_detect},
+  cell's state at the end of the step (\code{burn_detect},
   \cref{sec:lead-shock}).
 \end{enumerate}
 Steps (d) and (e) close every cycle of method RS too.
@@ -355,7 +362,7 @@ Steps (d) and (e) close every cycle of method RS too.
 
 \paragraph{Method RS} (\code{maincode}, \code{rs_region}) needs $\lam^{n+1}$
 before the predictor runs, so the burn comes first: the rate and the
-reaction source from the state at the step's start
+reaction source from the state at the start of the step
 (\code{burn_rate_rs}, \cref{sec:rs-source}); then the predictor and the
 Riemann problems; then each cell's update, $e_S$ to the new volume, the
 hold, and the closure.
@@ -380,7 +387,7 @@ which ThermalCascade's step, only approaching 1, reached by rounding alone).
   (\code{tests/hvrb_reference.py}): $P$, $c$, $\thv$ and $\partial
   P/\partial\lam$ at states across the range, all by the exact sound speed;
   $\lam = 0$ is the inert routine bit for bit; the constant-volume burn ends
-  at 12.499968~GPa with $\thv = Q$; the guards; and the hold (continuous at
+  at $(\gamma - 1)\rhoz Q = 12.50$~GPa with $\thv = Q$; the guards; and the hold (continuous at
   $\rho_h$, $c^2$ and $\partial P/\partial\lam$ equal to differences of $P$,
   and a held, dropped cell stretched to $\rho/100$ keeping $\thv > 0$ and
   following $\rho^{\lam(\gamma-1)}$).
@@ -392,7 +399,7 @@ which ThermalCascade's step, only approaching 1, reached by rounding alone).
   round-off by both methods (measured with the gold-standard comparisons,
   \code{tests/verification/compare_hvrb.py}, since 1.3.2;
   \code{doc/design/materials.md}). The script itself checks the
-  reference's tolerance, 0.01~\%.
+  reference's tolerance, 0.01\%.
 \item The closed forms of this chapter are derived from the definitions by
   \code{doc/manual/checks/ch7_closure.py} (sympy).
 \end{itemize}

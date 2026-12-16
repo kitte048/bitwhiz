@@ -29,7 +29,7 @@ burn until its cell's lead shock is marked (\cref{sec:lead-shock}).}
 \key{stochasticignite} & StochasticIgnite & SAND2025-09228 \S 5.2.2,
   repaired and extended & built, 1.7.0 & yes \\
 \key{halo} & HALO & D.~E.~Kittell, from hot-spot activation and
-  dissipation concepts & built, 1.8.0 & no \\
+  dissipation concepts \cite{menikoff2010,hill2009} & built, 1.8.0 & no \\
 \key{claude} & CLAUDE & proposed by Claude (Anthropic), 2026 & built,
   1.9.0 & no \\
 \bottomrule
@@ -40,7 +40,7 @@ burn until its cell's lead shock is marked (\cref{sec:lead-shock}).}
 \label{sec:model-rules}
 
 \begin{itemize}
-\item \textbf{The rate at the step's start.} A model's rate uses the cell's
+\item \textbf{The rate at the start of the step.} A model's rate uses the cell's
   state at the start of the step ($P^n$, $T^n$, its history); $\lam^{n+1}$
   then feeds the closure.
 \item \textbf{Steps that stay exact.} Where a model's \emph{topology} (how
@@ -48,8 +48,8 @@ burn until its cell's lead shock is marked (\cref{sec:lead-shock}).}
   potential and maps it to $\lam$, or takes the exact exponential of a rate
   first order in $1 - \lam$. Such a step is exact in $\lam$ for the rate it
   is given, starts cleanly from $\lam = 0$, has no singularity at $\lam = 1$,
-  and stays in $[0, 1]$ however large the step; its only error is the
-  rate's, first order in $\Delta t$. FlashFire, whose topology has no
+  and stays in $[0, 1]$ however large the step; its only error is in
+  the rate itself, first order in $\Delta t$. FlashFire, whose topology has no
   closed form, is sub-cycled (\cref{sec:flashfire}); StochasticIgnite's
   potential is exact, but its noise is sub-cycled to resolve its correlation
   time (\cref{sec:stochasticignite}).
@@ -91,8 +91,9 @@ accumulated pressure history, not on how the pressure was delivered.
 with $P$ the cell's mixture pressure. $\phi$ grows only while $P > P_I$ and
 never decreases. Only the product $\tau_0 P_R^{Z_R}$ enters, so $\tau_0 =
 1$~\textmu s by convention \cite{starkenberg2014}. The threshold is a test,
-not $\max(P - P_I, 0)^{Z_R}$: at $Z_R = 0$ that would be $0^0$, which
-Fortran leaves to the processor, and a cell at rest would burn. With the
+not $\max(P - P_I, 0)^{Z_R}$: at $Z_R = 0$ that would be $0^0$, whose value
+the Fortran standard leaves to the compiler; if it came out as 1, a cell at
+rest would burn. With the
 test, a cell at or below $P_I$ never burns, for every $Z_R$, and a cell in
 tension never burns either.
 \trace{modules/hvrb_mod.f95}{hvrb_rate}{test_hvrb}
@@ -147,7 +148,9 @@ are a few, and the deck does not yet limit it.
 $P_I$, so $\phi$ is the time spent above threshold over $\tau_0$ and
 $P_R$ has no effect. With $M_R = 1$ this is the $d^n$ law of a burning
 grain, $\lam = 1 - (1 - t/t_b)^{3/n}$, with $X_R = 3/n$ and burn-out at
-$t_b = X_R\tau_0$ (the $d^2$ law: $X_R = 1.5$).
+$t_b = X_R\tau_0$. The $d^2$ law of droplet and particle combustion, in
+which the square of a burning droplet's diameter falls linearly in time, is
+$X_R = 1.5$.
 \trace{modules/hvrb_mod.f95}{hvrb_step}{test_hvrb}
 
 \paragraph{What HVRB cannot do.} A cell held above $P_I$ eventually burns,
@@ -187,7 +190,7 @@ Key & Symbol & Units & Deck check & Material X \\
   1.3.0 (\code{eeb3cf7}) the run distances at 1.50, 1.75 and 2.00~km/s were
   the reference's (7.5, 5.5, 3.5~mm), arrivals within 5~ns, and the mesh
   study's PDV arrival converged to the reference's to 0.1~ns.
-\item Detonation: the detonation speed converges to $D_{CJ} = 7.4999904$~km/s
+\item Detonation: the detonation speed converges to $D_{CJ} = 7.500$~km/s
   of Material~X's products with mesh refinement, under both methods
   (\code{tests/verification/study_av.py}; \code{doc/design/av_study.md}).
 \end{itemize}
@@ -204,15 +207,15 @@ cell by cell with the detector of Menikoff and Shaw's SURF model
 \cite{menikoff2010}, which needs no threshold on the artificial viscosity and
 no shock counter, and works the same way with methods AV and RS.
 
-\paragraph{The Hugoniot residual.} With the state ahead of the lead shock the
-cell's own at $t = 0$ (at rest, $V_0 = 1/\rhoz$, $e_0 = 0$, $P_0 = 0$, as
-every \bw\ cell starts),
+\paragraph{The Hugoniot residual.} Take the state ahead of the lead shock
+to be the cell's own state at $t = 0$ (at rest, $V_0 = 1/\rhoz$, $e_0 = 0$,
+$P_0 = 0$, as every \bw\ cell starts). Then
 \begin{equation}
   \Hug = e - e_0 - \tfrac{1}{2}(V_0 - V)(P + P_0)
        = e - \tfrac{1}{2}(V_0 - V)\,P,
   \label{eq:hugoniot-residual}
 \end{equation}
-the residual of the Hugoniot's energy jump condition: $\Hug = 0$ on the
+is the residual of the energy jump condition: $\Hug = 0$ on the
 Hugoniot. (Menikoff and Shaw print $P - P_0$, an erratum, moot here.) Inside
 a steady smeared shock the state follows the Rayleigh line with total stress
 $P + q$, and the energy equation gives exactly
@@ -227,7 +230,7 @@ part).
 
 \paragraph{The detector} keeps five numbers per cell: $\Hug$ at the last
 step, its largest value since armed, a flag, and $\PS$ and $t_s$ once
-marked. It is stepped once a cycle, from the cell's state at the step's end:
+marked. It is stepped once a cycle, from the cell's state at the end of the step:
 \begin{enumerate}
 \item \emph{Armed} once the cell is compressed ($\rho > \rhoz$) and $\Hug >
   10^{-10}\,C_0^2$: a floor in the material's own energy scale, so that the
@@ -239,8 +242,8 @@ marked. It is stepped once a cycle, from the cell's state at the step's end:
   \item $\Hug \le 0$, a zero crossing (compression follows the shock), $t_s$
     interpolated between the two steps;
   \item $\Hug$ rising again, a local minimum however shallow (expansion
-    follows), $t_s$ the minimum's step;
-  \item a \emph{stall}: a step's fall below 0.01 of the largest one-step fall
+    follows), $t_s$ the step of the minimum;
+  \item a \emph{stall}: a fall in one step below 0.01 of the largest one-step fall
     since the peak, $t_s$ this step.
   \end{itemize}
   $\PS$ is $P$ at the step that marks it.
@@ -250,8 +253,8 @@ A rise past the largest value before any mark sends the detector back to
 rising.
 \trace{modules/lshk_mod.f95}{ls_step, ls_marked}{test_lshk, study_leadshock.py}
 
-The stall and the absence of hysteresis were both forced by measurement. A
-weak shock's $\Hug$ in method AV does not come back down to zero but to a
+The stall and the absence of hysteresis were both forced by measurement. The
+$\Hug$ of a weak shock in method AV does not come back down to zero but to a
 plateau a little above it (the shocked state lies slightly off the
 Hugoniot), so any test like ``below half the peak'' misses every weak shock;
 and its slow creep down that plateau, ended only by round-off, put the first
@@ -262,16 +265,16 @@ not deck keys, each chosen from the middle of the range that works
 
 \paragraph{How well it works} (\code{tests/verification/study_leadshock.py},
 69 checks, at \code{78e7d01}). Against exact Hugoniot states, aluminum on
-aluminum at 0.75 to 78~GPa, 25 to 200 zones/mm: $\PS$ within 1.1~\% for both
-methods; method AV's is about 1~\% high at strong shocks, where the mark
+aluminum at 0.75~GPa to 78~GPa, 25 to 200 zones/mm: $\PS$ within 1.1\% for both
+methods; method AV's is about 1\% high at strong shocks, where the mark
 samples its post-shock ringing. The lag of $t_s$ behind the shock is the
-smeared shock's rise, and shrinks with the mesh. A decaying shock's $\PS$
+rise time of a smeared shock, and shrinks with the mesh. The $\PS$ of a decaying shock
 follows its decay; a ramp that steepens into a shock is marked at the shock.
 
 \paragraph{A smooth ramp.} The foot of a smooth ramp is a compression front
 too, so it is marked, at a $\PS$ that falls toward zero as the mesh is
-refined. Nothing tried tells a smooth ramp from a weak shock on a coarse
-mesh. This is accepted and documented: the gate opens at the ramp's foot with
+refined. No test we tried distinguishes a smooth ramp from a weak shock on
+a coarse mesh. This is accepted and documented: the gate opens at the foot of the ramp with
 $\PS \to 0$, and each model's own rate decides what follows (ThermalCascade
 still needs $T > T_c$). A threshold on $\PS$ would be a deck key that does
 not converge with the mesh.
@@ -305,19 +308,20 @@ gated by it (\cref{sec:lead-shock}). As built, with $\PS < 0$ taken as 0:
   \ \text{ if } T > T_c, \qquad r = 0 \ \text{ otherwise}.
   \label{eq:tc-rate}
 \end{equation}
-As for HVRB's threshold, $T > T_c$ is a test, so $G_T = 0$ is a clock above
-$T_c$ and nothing at or below it. $T$ is the closure's temperature
-(\cref{eq:theta}), one for the solid and the products, at the step's start.
+Similarly to HVRB's threshold, $T > T_c$ is a test, so $G_T = 0$ is a
+clock above $T_c$ and nothing at or below it. $T$ is the closure's
+temperature (\cref{eq:theta}), the same between the solid and the products,
+taken at the start of the step.
 \trace{modules/tcas_mod.f95}{tc_rate}{test_tcas}
 
 \paragraph{The step.} The rate is first order in $1 - \lam$, so at the rate
-$r$ of the step's start it is exact over $\Delta t$:
+$r$ of the start of the step it is exact over $\Delta t$:
 \begin{equation}
   \lam^{n+1} = \lam^n + (1 - \lam^n)\bigl(1 - e^{-r\Delta t}\bigr).
   \label{eq:tc-step}
 \end{equation}
 $\lam$ stays in $[0, 1)$ with no stiffness however large $r\Delta t$ (the
-cascade's runaway is where an explicit step would fail). $1 - e^{-x}$ is
+runaway of the cascade is where an explicit step would fail). $1 - e^{-x}$ is
 summed by its series below $x = 0.5$ (16 terms), since Fortran has no
 \code{expm1}, so a small $\lam$ keeps its digits. The step never reaches 1:
 a burnt-out cell is at 1 to round-off. The only error is $r$'s, from $T^n$
@@ -368,7 +372,7 @@ while 1.50~km/s does not detonate within 10~mm, and at 1.25~km/s and below no
 cell passes $T_c$. Lowering $H_T$ delays the reaction behind the lead shock,
 and the pressure builds there first: with $H_T = 0.7\times10^{-5}$ in the
 example deck (2.00~km/s, method RS, 35 zones/mm, at \code{f6b572a}) the peak
-pressure grows from 11 to 24~GPa 2 to 4~mm behind the lead shock, and
+pressure grows from 11~GPa to 24~GPa 2~mm to 4~mm behind the lead shock, and
 overtakes it about 7~mm into Material~X. This growth behind the front is the
 pattern of shock initiation in heterogeneous explosives.
 
@@ -382,13 +386,13 @@ pattern of shock initiation in heterogeneous explosives.
   in $\Delta t$.
 \item In the hydro (\code{tests/verification/study_tcas.py}, at
   \code{58a5392}): with $T_c = 0$, $G_T = 0$, $N_S = 1$, a marked cell burns
-  as a clock, so its first step's $\lam$ returns $\PS$; at five tracers, both
+  as a clock, so its $\lam$ after the first step returns $\PS$; at five tracers, both
   methods, each cell burns from the step after the one where an independent
   replay of the detector marks it, with the replay's $\PS$ to $3\times
   10^{-16}$.
 \item Its detonation is HVRB's: the same products give the same detonation,
-  speed within 0.1~\% of HVRB's on the same mesh (200 zones/mm, both
-  methods). Its run distance, 3.30 to 3.00~mm over 25 to 200 zones/mm,
+  with a speed within 0.1\% of HVRB's on the same mesh (200 zones/mm, both
+  methods). Its run distance, 3.30~mm to 3.00~mm over 25 to 200 zones/mm,
   is still moving with the mesh at 200 zones/mm; a study to 400 zones/mm is
   planned (\code{TODO.md}, section 8, from the review of v1.4.0).
 \item The inert limit ($H_T = 0$, the detector running) is the inert run bit
@@ -424,7 +428,7 @@ taken as 0:
 The conditions are tests, as for HVRB's threshold, so $(1 - \lam)^{A_F}$ is
 never $0^0$ and $T_a/T$ never divides by zero. $T_a = 0$ drops the Arrhenius
 factor. $K_F = 0$ is the inert limit: no burn and no seed. Any $K_F > 0$ seeds at
-the mark, even where the rate is still zero, so the run log's first cell to
+the mark, even where the rate is still zero, so the first cell in the run log to
 react is the first one seeded.
 \trace{modules/ffire_mod.f95}{ff_rate}{test_ffire}
 
@@ -434,22 +438,24 @@ react is the first one seeded.
   T(\lam) = T^n + (\lam - \lam^n)\,b, \qquad b = \frac{e_c + Q}{\Cv},
   \label{eq:ff-T}
 \end{equation}
-with $T^n$, $\lam^n$ and $b$ from the cell's state at the step's start ($e_c$
+with $T^n$, $\lam^n$ and $b$ from the cell's state at the start of the step ($e_c$
 of the held solid if it is held, \cref{sec:tension}). Each stage of the step
-below uses its own $T(\lam)$, so the cascade's feedback is resolved within
+below uses its own $T(\lam)$, so the feedback of the cascade is resolved within
 the step, for a few operations and no call to the equation of state.
 \trace{modules/burn_mod.f95}{ff_slope, cell_burn}{test_ffire, study_ffire.py}
 \trace{modules/ffire_mod.f95}{ff_tslope}{test_ffire}
 
 \paragraph{The step.} The topology $(1 - \lam)^{A_F}\lam^{B_F}$ has no closed
 form in general, so the step is sub-cycled. First the seed, $\lam \leftarrow
-\max(\lam^n, \lam_0)$; then, while time is left, a sub-step of
+\max(\lam^n, \lam_0)$; then, while time is left, a sub-step of length
+(in time, not the mass coordinate)
 \begin{equation}
   h = \min\Bigl(\text{time left},\ \varepsilon\,\frac{\min(\lam, 1 - \lam)}{r}\Bigr),
   \qquad \varepsilon = 0.1,
   \label{eq:ff-h}
 \end{equation}
-by the classical fourth-order Runge--Kutta method (RK4), with $T(\lam)$ of
+by the classical fourth-order Runge--Kutta method (RK4) \cite{henrici1962},
+with $T(\lam)$ of
 \cref{eq:ff-T} at each stage and $\lam$ kept in $[\lam_0, 1]$. Once $1 -
 \lam < 10^{-12}$ the cell is burnt out, $\lam = 1$ (so a burn with $A_F < 1$,
 which reaches 1 in a finite time, ends in a finite number of sub-steps).
@@ -464,12 +470,12 @@ the cascade at constant volume (\code{doc/design/burn_models.md}, ``Step 6''),
 RK4 with the relative cap at $\varepsilon = 0.1$ gives the time to $\lam =
 0.99$ to about $10^{-5}$ ($1.4\times10^{-5}$ at the worst case tried), one to
 three orders of magnitude closer
-than Heun's method at the same cost, and closer, at a quarter to a tenth of
+than Heun's method \cite{henrici1962} at the same cost, and closer, at a quarter to a tenth of
 the cost, than a fixed 10 or 20 sub-steps per hydro step. Most hydro steps
 take one or two sub-steps; they pile up, to about 60, only in the runaway. A
 cell's whole burn takes about $(\ln(1/\lam_0) + \ln 10^{12})/\varepsilon$
 sub-steps beyond one per hydro step, under 400 with $\lam_0 = 10^{-4}$. What
-remains is the rate's frozen inputs ($\PS$, $T^n$, $b$), first order in
+remains is the frozen inputs of the rate ($\PS$, $T^n$, $b$), first order in
 $\Delta t$, as for every model.
 
 \begin{table}[h]
@@ -503,7 +509,7 @@ HVRB's ($\lam = 0.99$ about 0.16~mm behind the front, against 0.07, at 200
 zones/mm). An Arrhenius rate is sensitive at detonation states: a first
 example set, with $T_a = 6000$~K and $N_S = 2$, burned within a single cell at
 the front on every mesh up to 200 zones/mm, and its detonation speed did not
-converge (method RS: 7.486 to 7.599~km/s from 25 to 200 zones/mm); the set
+converge (method RS: 7.486~km/s to 7.599~km/s from 25 to 200 zones/mm); the set
 above resolves its reaction zone.
 
 \paragraph{Verification.}
@@ -517,18 +523,18 @@ above resolves its reaction zone.
   where $T$ follows $\lam$ exactly, so the times to $\lam = 0.5$ and $0.99$
   depend on the integration alone: within $6\times10^{-7}$ for 1000 and for
   100 hydro steps; and $b$ of \cref{eq:ff-T}, against the closure's own
-  $\thv$ at two $\lam$, the held solid's too, to round-off.
+  $\thv$ at two $\lam$, with the solid held and not, to round-off.
 \item In the hydro (\code{tests/verification/study_ffire.py}): with $T_a =
   0$, $A_F = B_F = 0$, $N_S = 1$, a marked cell is seeded and then burns at
   the constant rate $K_F(1 + \PS)$, which RK4 integrates exactly, so its
-  first step's $\lam$ returns $\PS$: at five tracers, both methods, each cell
+  $\lam$ after the first step returns $\PS$: at five tracers, both methods, each cell
   burns from the step after the one where an independent replay of the
   detector marks it, with the replay's $\PS$ to $10^{-15}$.
 \item The detonation converges with the mesh, under both methods: within
-  0.1~\% between 100 and 200 zones/mm, and within 0.2~\% of $D_{CJ}$ at 200.
-  It runs 0.4 to 0.5~\% below HVRB's on the same deck: the deck's drive (its
-  second shock), which holds HVRB 0.6~\% above $D_{CJ}$, holds FlashFire,
-  with its longer reaction zone, only 0.1~\% above.
+  0.1\% between 100 and 200 zones/mm, and within 0.2\% of $D_{CJ}$ at 200.
+  It runs 0.4\% to 0.5\% below HVRB's on the same deck: the deck's drive (its
+  second shock), which holds HVRB 0.6\% above $D_{CJ}$, holds FlashFire,
+  with its longer reaction zone, only 0.1\% above.
 \item The inert limit ($K_F = 0$, the detector running) is the inert run bit
   for bit, both methods; HVRB and ThermalCascade are unchanged bit for bit.
 \end{itemize}
@@ -543,7 +549,7 @@ StochasticIgnite was proposed in the same survey (\cite{kittell2025sand},
   \frac{\dd\lam}{\dd t} = g(\lam)\,(\mu + \sigma Z)\,
   \Bigl(1 + \frac{\PS}{P_{\mathrm{ref}}}\Bigr)^{m},
 \end{equation*}
-$Z$ a standard normal deviate. As written it can not be run: $g$ is not
+$Z$ a random number drawn from the standard normal distribution. As written it can not be run: $g$ is not
 given, $\mu + \sigma Z$ can be negative, and nothing says when or where $Z$
 is drawn. \Cref{tab:si-layers} shows what was proposed, what \bw\ repairs so
 that the model is defined, and what it extends.
@@ -556,7 +562,8 @@ that the model is defined, and what it extends.
 \toprule
  & As proposed & In \bw & Why \\
 \midrule
-$g(\lam)$ & not given & the Kolmogorov--Johnson--Mehl--Avrami (KJMA) form, as
+$g(\lam)$ & not given & the Kolmogorov--Johnson--Mehl--Avrami (KJMA) form
+  \cite{kolmogorov1937,johnson1939,avrami1939}, as
   a potential: $\lam = 1 - e^{-\phi^a}$ & \textbf{repair}: the model is
   not defined without it; the potential makes the step exact \\
 $\mu + \sigma Z < 0$ & not addressed & floored at 0 & \textbf{repair}: a
@@ -567,7 +574,7 @@ $Z$ in space & not said & one value per bin of the material's initial
   position, $\ell_c$ wide & \textbf{repair}: some choice is needed; the
   bins belong to the material, not the mesh \\
 $Z$ in time & not said & an Ornstein--Uhlenbeck process, correlation time
-  $\tau_Z$ & \textbf{extension} (DK): both readings of the proposal, $Z$
+  $\tau_Z$ & \textbf{extension}: both readings of the proposal, $Z$
   frozen and $Z$ fresh each step, are its limits \\
 $Z$'s values & not said & the bin's first $Z$ from an atmospheric-noise
   table by \key{SEED}; later steps from a counter-based generator &
@@ -595,14 +602,15 @@ end, and $\PS$ enters only through $S$.
 
 \paragraph{The noise in time.} $Z$ is an Ornstein--Uhlenbeck process
 \cite{uhlenbeck1930}, stationary with mean 0, variance 1 and correlation
-$e^{-|t_1 - t_2|/\tau_Z}$. Its step over $h$ is exact in distribution for
+$e^{-|t_1 - t_2|/\tau_Z}$. Its step over a time $h$ is exact in distribution for
 any $h$ \cite{gillespie1996}:
 \begin{equation}
   Z \leftarrow A Z + \sqrt{1 - A^2}\,\xi, \qquad A = e^{-h/\tau_Z},
   \qquad \xi \sim N(0, 1).
   \label{eq:si-ou}
 \end{equation}
-The hydro's step is cut into sub-steps $h \le \tau_Z/10$ (at most 1000; one
+The hydro's step is cut into sub-steps of length $h \le \tau_Z/10$ in
+time (at most 1000; one
 when $\tau_Z \ge 10\,\Delta t$), each adding the rate at its start to $\phi$
 and then moving $Z$. $Z$ moves from $t = 0$ in every cell of the material,
 marked or not, so a bin's $Z$ is the same in all its cells. Without the
@@ -626,7 +634,7 @@ deterministic at the floored mean rate,
   = \mu\,\Phi(\mu/\sigma) + \sigma\,\varphi(\mu/\sigma),
   \label{eq:si-floor}
 \end{equation}
-($\Phi$, $\varphi$ the standard normal's distribution and density). The
+($\Phi$, $\varphi$ the distribution and density of the standard normal). The
 white-noise limit ($\tau_Z \to 0$ with $\sigma^2\tau_Z$ fixed, a Langevin
 equation in $\phi$) is \emph{outside} the model: there $\sigma \to \infty$,
 and \cref{eq:si-floor} grows as $\sigma/\sqrt{2\pi}$ without bound. A
@@ -638,9 +646,10 @@ which the floor forbids. So the deck requires $\tau_Z > 0$.
 origin shift); a cell keeps its bin, being Lagrangian. So refining the mesh
 keeps every bin, and with a frozen $Z$ the same realization.
 
-\paragraph{The random numbers.} Bin $j$'s first $Z$ is AS~241
-\cite{wichura1988} of entry $\mathrm{mod}(\mathrm{SEED} + 7919\,j, 20000) +
-1$ of a table of 20,000 uniform deviates from atmospheric noise
+\paragraph{The random numbers.} The first $Z$ of bin $j$ is computed by
+Algorithm AS~241 \cite{wichura1988}, the inverse of the normal
+distribution, from entry $\mathrm{mod}(\mathrm{SEED} + 7919\,j, 20000) + 1$
+of a table of 20,000 uniform deviates from atmospheric noise
 (RANDOM.ORG, 2025), carried in the code (7919, prime, shares no factor with
 20,000, so 20,000 bins in a row read 20,000 different entries). The table
 was checked: all distinct, all inside $(0, 1)$, a Kolmogorov--Smirnov $p$
@@ -653,8 +662,9 @@ AS~241. Each draw is a pure function of those four integers, so every cell
 of a bin gets the same draw and any number of threads the same bits; the
 same \key{SEED} gives the same run, another \key{SEED} another sample of
 the same material. (With $Z$ frozen, two seeds can give one field shifted by
-whole bins: 7919 has an inverse modulo 20,000, so \key{SEED} + 7919 starts
-bin $j$ where \key{SEED} starts bin $j + 1$. With $\tau_Z$ finite the later
+whole bins: 7919 has an inverse modulo 20,000, so a run with the seed
+\key{SEED} + 7919 starts each bin $j$ where a run with \key{SEED} starts bin
+$j + 1$. With $\tau_Z$ finite the later
 draws, keyed by \key{SEED} itself, differ.) The 64-bit products are formed from 16-bit pieces, so
 no signed integer overflows.
 \trace{modules/sign_mod.f95}{si_z0, si_uniform, si_normal}{test_sign}
@@ -687,7 +697,7 @@ the detonation runs 3.4~mm into Material~X on average over 16 seeds
 (standard deviation 0.5~mm; the deck's \key{SEED}, 3.45~mm), and at 1.75,
 1.50 and 1.25~km/s 4.0, 4.4 and 4.8~mm (8 seeds each). The Pop plot is
 shallow and every speed detonates: the model as proposed has no threshold.
-Its detonation runs 2 to 4~\% below $D_{CJ}$: a bin whose rate is low or
+Its detonation runs 2\% to 4\% below $D_{CJ}$: a bin whose rate is low or
 floored when the front reaches it burns behind the front, too late to drive
 it. Without the noise ($\sigma = 0$) the same deck runs at $D_{CJ}$.
 
@@ -697,14 +707,14 @@ it. Without the noise ($\sigma = 0$) the same deck runs at $D_{CJ}$.
   AS~241, for $u$ from $2^{-54}$ to $1 - 2^{-53}$, within $4.4\times10^{-16}$; the
   generator's $u$ exactly the reference's, bit for bit, for negative and
   very large bins; each bin's first $Z$ from the table to round-off; the
-  step's $Z$ over 200,000 cycles, with one sub-step a cycle and with 20:
+  $Z$ of each step over 200,000 cycles, with one sub-step a cycle and with 20:
   mean, variance and lag-1 correlation $e^{-\Delta t/\tau_Z}$ within their
   sampling errors; $\sigma = 0$ against the clock's closed form; $\tau_Z =
   10^{30}$ freezing $Z$ bit for bit; and \cref{eq:si-floor} in the fast
   limit, within its sampling error.
 \item In the hydro (\code{tests/verification/study_sign.py}): with $\sigma =
   0$, $a = 1$, $N_S = 1$, the rate after the mark is $\mu(1 + \PS)$, so the
-  first step's $\lam$ returns $\PS$: at five tracers, both methods, each cell
+  $\lam$ after the first step returns $\PS$: at five tracers, both methods, each cell
   burns from the step after an independent replay of the detector marks it,
   with the replay's $\PS$ to $3\times10^{-16}$.
 \item With $Z$ frozen ($\tau_Z = 10^{30}$, $\sigma = 1.4$), the cells that
@@ -715,7 +725,7 @@ it. Without the noise ($\sigma = 0$) the same deck runs at $D_{CJ}$.
   paired difference within three of its standard errors (a seed's path
   differs with the mesh, since its draws are keyed by the cycle; only the
   ensemble converges). Without the
-  noise, the detonation speed converges to within 0.2~\% of $D_{CJ}$.
+  noise, the detonation speed converges to within 0.2\% of $D_{CJ}$.
 \item The inert limit ($\mu = \sigma = 0$, the detector and $Z$ running) is
   the inert run bit for bit, both methods; HVRB, ThermalCascade and FlashFire
   are unchanged bit for bit.
@@ -746,9 +756,9 @@ gated), in this order:
     \qquad v_{\min} \leftarrow \min(v_{\min}, v),
     \label{eq:halo-ed}
   \end{equation}
-  $v = 1/\rho$ and $\Delta e$ the step's change of $e$. On a compression,
+  $v = 1/\rho$ and $\Delta e$ the change of $e$ over the step. On a compression,
   $\sqrt{\Delta e\,|\Delta v|} = \sqrt{\sigma}\,|\Delta v|$ with $\sigma =
-  \Delta e/|\Delta v|$ the step's mean stress doing the work, so the sum
+  \Delta e/|\Delta v|$ the mean stress over the step doing the work, so the sum
   converges to $E_D = \int\sqrt{\sigma}\,|\dd v|$, independent of the mesh.
   Units: kJ/g = GPa\,cm$^3$/g, so $E_D$ is in GPa$^{1/2}$\,cm$^3$/g.
 \trace{modules/halo_mod.f95}{ha_ed_step}{test_halo, study_halo.py}
@@ -759,8 +769,8 @@ gated), in this order:
     - \mathrm{erf}\bigl[(E_D^{n}/E_{D0})^{\beta_H}\bigr],
     \label{eq:halo-eta}
   \end{equation}
-  the decay first (exact at a fixed $\lam$), then the step's new
-  activation. By induction $\eta \le \mathrm{erf}[(E_D/E_{D0})^{\beta_H}]
+  the decay first (exact at a fixed $\lam$), then the new activation
+  over the step. By induction $\eta \le \mathrm{erf}[(E_D/E_{D0})^{\beta_H}]
   \le 1$: a hot spot once dissipated is never reactivated.
 \trace{modules/halo_mod.f95}{ha_eta_step, ha_act}{test_halo}
 \item \textbf{Burn}, through a potential:
@@ -780,15 +790,15 @@ gated), in this order:
 $K_B = 0$ is the inert limit (hot spots, but nothing burns); $\tau_d =
 10^{30}$ turns dissipation off exactly.
 
-\paragraph{New compression only (DK).} As first designed, the measure
+\paragraph{New compression only.} As first designed, the measure
 counted every compressive step, $\max(-\Delta v, 0)$. In the hydro that took
-in the ringing behind a captured shock: each oscillation's compressive half
-looks, step by step, like compression. Under method AV $E_D$ came out 14 to
-18~\% above the integral along the shock's Rayleigh line, under RS 3 to
-6~\%. No rule that sees one step at a time can tell ringing from new
+in the ringing behind a captured shock: the compressive half of each oscillation
+looks, step by step, like compression. Under method AV, $E_D$ came out 14\% to
+18\% above the integral along the Rayleigh line of the shock, under RS 3\% to
+6\%. No rule that sees one step at a time can tell ringing from new
 compression; a memory of the smallest volume can. With $v_{\min}$ both
-methods give 2 to 5~\% above the Rayleigh integral, and each tracer's
-$E_D$ agrees between AV and RS within 0.2~\%. A second shock drives the cell
+methods give 2\% to 5\% above the Rayleigh integral, and each tracer's
+$E_D$ agrees between AV and RS within 0.2\%. A second shock drives the cell
 to a new $v_{\min}$ and counts in full; for a monotone compression the two
 rules are the same. The cost is one history variable.
 \trace{modules/burn_mod.f95}{cell_burn, de_of, dv_of}{study_halo.py}
@@ -798,13 +808,13 @@ earns up to $3/(2\sqrt2) = 1.061$ of the Rayleigh integral, the square root
 of a mean rather than the mean of a square root; the number of steps a
 shock takes is set by the method and CFL, not the mesh, so $E_D$ converges
 with the mesh. (2) A smooth ramp is compression work too: for Material~X a
-quasi-isentropic ramp to the same volume earns 71 to 85~\% of a shock's
-$E_D$, so with $\beta_H = 4$ about a quarter to a half of its activation. A
+quasi-isentropic ramp to the same volume earns 71\% to 85\% of the
+$E_D$ of a shock, so with $\beta_H = 4$ about a quarter to a half of its activation. A
 measure of dissipation alone ($\Delta e + \bar P\,\Delta v$) is no
 alternative: for a shock crossed in one step of method RS it is exactly 0,
 by the Rankine--Hugoniot energy jump. $\Delta e$ and $\Delta v$ come from the
-database's old and new levels: the step itself under AV, the step before
-under RS (DK: no extra storage).
+old and new levels of the database: the step itself under AV, the step before
+under RS (no extra storage).
 
 \begin{table}[h]
 \centering\small
@@ -830,8 +840,8 @@ Key & Symbol & Units & Deck check & Example \\
 
 $n_H$ is the power of $P/P_R$ itself, not the gated models' $N_S$ on $1 +
 \PS/P_R$, so it is a key of its own. An 11~GPa shock in Material~X earns
-$E_D \approx 0.39$; reaching 11~GPa through a first shock of 2 to 6~GPa earns
-12 to 18~\% less, and through $\mathrm{erf}(x^4)$ roughly half the hot
+$E_D \approx 0.39$; reaching 11~GPa through a first shock of 2~GPa to 6~GPa earns
+12\% to 18\% less, and through $\mathrm{erf}(x^4)$ roughly half the hot
 spots: the desensitization the model is for, before any dissipation.
 
 With the example's constants (35 zones/mm, method RS, order 2) HALO's Pop
@@ -839,8 +849,8 @@ plot follows HVRB's: 2.00, 1.75 and 1.50~km/s detonate about 3.3, 4.5 and
 7.8~mm into Material~X (HVRB: 3.5, 5.0 and 7.5); at 1.25~km/s Material~X burns
 behind the shock without detonating within 10~mm. Method AV gives the same
 within 0.1~mm. Faced with 1~mm of PMMA, so that a weak shock runs ahead of
-the strong one, a 1.25~km/s tantalum flyer's detonation moves 2.6~mm deeper
-into Material~X under HALO, against 1.35~mm under HVRB, which has no memory
+the strong one, the detonation driven by a 1.25~km/s tantalum flyer moves
+2.6~mm deeper into Material~X under HALO, against 1.35~mm under HVRB, which has no memory
 of the weak shock (2.2~mm with HALO's dissipation turned off).
 
 \paragraph{Verification.}
@@ -858,9 +868,9 @@ of the weak shock (2.2~mm with HALO's dissipation turned off).
   $n_H = 0$, $\beta_H = 1$ and no dissipation, a cell's $s$ grows at $K_B
   \mathrm{erf}(E_D)$, so its $\lam$ returns its $E_D$: at five tracers, both
   methods, the replay of \cref{eq:halo-ed} from the same tracer's $\rho$ and
-  $e$, to $10^{-12}$; and AV's $E_D$ within 0.2~\% of RS's.
-\item The detonation converges with the mesh to within 0.15~\% of
-  $D_{CJ}$ (+0.11~\% at 200 zones/mm), both methods, their run distances
+  $e$, to $10^{-12}$; and AV's $E_D$ within 0.2\% of RS's.
+\item The detonation converges with the mesh to within 0.15\% of
+  $D_{CJ}$ (+0.11\% at 200 zones/mm), both methods, their run distances
   within 0.1~mm of each other.
 \item The inert limit ($K_B = 0$, hot spots activated) is the inert run bit
   for bit, both methods; the other four models are unchanged bit for bit.
@@ -893,9 +903,9 @@ gated), in this order:
     \label{eq:claude-s}
   \end{equation}
   from the cell's $e$ and its carried cold energy $e_c$
-  (\cref{ch:burning-cell}). $w$ is the largest $s$ the cell has had. As a
-  function of state it needs no sum over steps: a captured shock's state is
-  right whatever its width, so $w$ is the same under methods AV and RS and
+  (\cref{ch:burning-cell}). $w$ is the largest $s$ the cell has had. Being
+  a state function, it needs no sum over steps: the state behind a captured
+  shock is right whatever the width of the shock, so $w$ is the same under methods AV and RS and
   converges with the mesh, and round-off can not accumulate in it. $T$ is
   taken as if the cell were unreacted (the reaction, at fixed $e$, does not
   move it, and a burning cell's expansion lowers it, so only compression
@@ -910,7 +920,7 @@ gated), in this order:
     n(w) = N_{\max}\bigl(1 - e^{-(w/W_0)^{k_w}}\bigr),
     \label{eq:claude-n}
   \end{equation}
-  the step's $\Delta n = n(w^{n+1}) - n(w^n) \ge 0$ formed as $x_2(1 -
+  the increase over the step, $\Delta n = n(w^{n+1}) - n(w^n) \ge 0$ formed as $x_2(1 -
   (w^n/w^{n+1})^{k_w})$, $x = (w/W_0)^{k_w}$: without cancellation (it
   matters at the foot of a shock, where $w$ is $10^{-15}$) and without
   overflow (where $w$ jumps from there to a shock's in one step).
@@ -919,8 +929,9 @@ gated), in this order:
   $G = D_0\,(\max(P^n, 0)/P_R)^{n_g}\,(\rho/\rhoz)^{1/3}$.
 \trace{modules/claude_mod.f95}{cl_growth}{test_claude}
 \item \textbf{Exact overlap, with history and quenching} (Avrami's extended
-  volume; \cite{farjas2006}): with $M_j$ the growing centers' sum of
-  radius$^j$ per initial volume and $V_q$ the volume burnt by centers since
+  volume; \cite{farjas2006}): with $M_j$ the $j$-th moment of the growing
+  centers, the sum of each center's radius raised to the power $j$, per
+  initial volume and $V_q$ the volume burnt by centers since
   quenched (each stops growing at the rate $q = 1/\tau_q$ and keeps what it
   has burnt),
   \begin{equation}
@@ -939,31 +950,31 @@ gated), in this order:
   \end{align}
   Where $f$ rounds to 1 ($\tau_q = 10^{30}$) the quench is skipped and the
   new centers add $\Delta n\,\Delta R^j/(j+1)$: the unquenched step, bit for
-  bit. Adding the new centers at the step's end with radius 0 instead would
+  bit. Adding the new centers at the end of the step with radius 0 instead would
   make nucleation first order in $\Delta t$.
 \trace{modules/claude_mod.f95}{cl_moments, cl_jk, cl_lam, cl_step}{test_claude}
 \end{enumerate}
 $D_0 = 0$ is the inert limit (centers lit, nothing burns).
 
-\paragraph{The review's questions, answered.} The v1.4.0 review (F-12)
-asked what $w$ is, whether it converges under method RS, and whether its
+\paragraph{Three design questions, answered.} An independent review of
+version 1.4.0 asked what $w$ is, whether it converges under method RS, and whether its
 centers are counted per initial or current volume. As first designed, $w$
 was a sum, $\max(\Delta e + P\Delta v, 0)$ per step. It can not converge
 under RS: across a shock crossed in one step $\Delta e = \frac12(P_0 +
 P_1)|\Delta v|$ exactly (Rankine--Hugoniot), so the sum reports $\pm\frac12(P_1
-- P_0)|\Delta v|$ or 0, depending on which $P$ it takes, whatever the shock's
-real dissipation. Entropy, \cref{eq:claude-s}, replaces it (question 1: $w$
+- P_0)|\Delta v|$ or 0, depending on which $P$ it takes, whatever the real
+dissipation of the shock. Entropy, \cref{eq:claude-s}, replaces it (question 1: $w$
 is entropy, J/(g\,K), and so $W_0$); measured behind Material~X's shock
 against the exact entropy on its Hugoniot, both methods, 25 to 200
-zones/mm, it agrees within 0.3~\% at the coarsest and 0.1~\% elsewhere
+zones/mm, it agrees within 0.3\% at the coarsest and 0.1\% elsewhere
 (question 2). Everything is per initial volume (question 3), and new
-centers are born through the step, so nucleation's timing is exact.
+centers are born through the step, so the timing of nucleation is exact.
 
 \paragraph{Desensitization.} Entropy grows as the cube of a weak shock's
 strength, so reaching a pressure through a weaker first shock makes far
-less of it: for Material~X, 32 to 65~\% of one shock's entropy to the same
-pressure (8 to 15~GPa, first shocks of 2 to 6~GPa), where HALO's compression
-work keeps 82 to 94~\%.
+less of it: for Material~X, 32\% to 65\% of the entropy of one shock to the same
+pressure (8~GPa to 15~GPa, first shocks of 2~GPa to 6~GPa), where HALO's compression
+work keeps 82\% to 94\%.
 
 \begin{table}[h]
 \centering\small
@@ -994,9 +1005,9 @@ Material~X (HVRB: 3.5, 5.0 and 7.5), method AV within 0.25~mm. At 1.25~km/s
 the centers it lights grow slowly at the low pressure and are quenched
 first: Material~X stops about a third burnt, a failed initiation, where
 HVRB and HALO go on burning behind the shock. Faced with 1~mm of PMMA, so
-that a weak shock runs ahead of the strong one, a 1.50~km/s tantalum
-flyer's detonation moves 3.9~mm deeper into Material~X, against 1.8 under
-HALO and 1.5 under HVRB (3.7 with the quench off: the entropy does most of
+that a weak shock runs ahead of the strong one, the detonation driven by a
+1.50~km/s tantalum flyer moves 3.9~mm deeper into Material~X, against
+1.8~mm under HALO and 1.5~mm under HVRB (3.7 with the quench off: the entropy does most of
 it); at 1.25~km/s the faced flyer does not detonate it within 9~mm.
 
 \paragraph{Verification.}
@@ -1015,9 +1026,9 @@ it); at 1.25~km/s the faced flyer does not detonate it within 9~mm.
   same first reacting step, and $\lam$ within $10^{-10}$ ($D_0$ small enough
   that the reaction does not heat the tracer's $T$, the mixture's).
 \item The detonation converges with the mesh, both methods, within 0.1~mm
-  of each other in run distance; its speed is 0.8~\% below $D_{CJ}$ (0.6
+  of each other in run distance; its speed is 0.8\% below $D_{CJ}$ (0.6
   with the quench off: the Avrami burn's slow tail, the front still
-  nearing $D_{CJ}$ over the fit's window).
+  nearing $D_{CJ}$ over the window of the fit).
 \item The inert limit ($D_0 = 0$, centers lit) is the inert run bit for bit,
   both methods; the other five models are unchanged bit for bit.
 \end{itemize}
@@ -1026,7 +1037,7 @@ it); at 1.25~km/s the faced flyer does not detonate it within 9~mm.
 \section{The six together}
 \label{sec:six-together}
 
-With all six built, each model is next to be calibrated to approximate
+With all six burn models built, each one is next calibrated to approximate
 HVRB's Material~X for a single shock (run distance, the PDV record), then
 compared on double shocks, where the models with a shock history (the three
 gated by the lead shock, HALO and CLAUDE) should part from HVRB: shock
