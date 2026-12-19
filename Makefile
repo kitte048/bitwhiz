@@ -281,6 +281,29 @@ test: $(EXECS) $(UNIT_TESTS)
 	python3 ./tests/manual_check.py
 
 ############################################################
+###  NOTES: 'make parity' is the gate of the v2 branch
+###  (doc/design/v2.md): this build's release executable must
+###  give the answers of a pinned reference release, bit for
+###  bit, on every deck in input/ and tests/decks/. It builds
+###  the reference from its tag (tests/build_reference.sh;
+###  once, under build/reference/), checks that the comparison
+###  can fail (tests/parity_selftest.sh), then compares
+###  (tests/run_parity_tests.sh). PARITY_REF names the tag.
+###  'make timing' times the class problem on both
+###  (tests/timing.py).
+############################################################
+PARITY_REF = v1.9.2
+REF_EXEC   = build/reference/$(PARITY_REF)/bin/bitwhiz_release
+parity: $(REL_EXEC)
+	./tests/build_reference.sh $(PARITY_REF)
+	REF=$(REF_EXEC) ./tests/parity_selftest.sh
+	REF=$(REF_EXEC) NEW=$(REL_EXEC) ./tests/run_parity_tests.sh
+
+timing: $(REL_EXEC)
+	./tests/build_reference.sh $(PARITY_REF)
+	python3 ./tests/timing.py $(REF_EXEC) $(REL_EXEC)
+
+############################################################
 ###  NOTES: 'make manual' builds the manual, doc/manual/
 ###  bitwhiz_manual.pdf (pdflatex: its figures first, then
 ###  three passes for the contents and the references), with
@@ -421,5 +444,6 @@ bmpclean:
 .f95.o:
 	$(FC) $(INCLUDES) -c $(FCFLAGS) $(OMPFLAGS) $< -o $@
 
-.PHONY : bitwhiz test release runs clean tidy bmpclean ls_replay manual FORCE
+.PHONY : bitwhiz test release runs clean tidy bmpclean ls_replay manual \
+	parity timing FORCE
 # End of the makefile

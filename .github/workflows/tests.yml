@@ -1,5 +1,6 @@
-# bitwhiz's tests on every push to main and every pull request: the same
-# `make test` and `make release` a contributor runs (CONTRIBUTING.md), in
+# bitwhiz's tests on every push to main or v2 and every pull request: the
+# same `make test` and `make release` a contributor runs (CONTRIBUTING.md)
+# and, on v2, `make parity` (doc/design/v2.md), in
 # the official gcc images, so the compiler versions stay fixed:
 #   gcc:8       nanoHUB's compiler series (it has gfortran 8.3; RELEASING.md)
 #   gcc:13      a current compiler
@@ -9,7 +10,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
   workflow_dispatch:
 
@@ -48,3 +49,6 @@ jobs:
         run: make test
       - name: make release
         run: make release
+      - name: make parity (v2 only)
+        if: github.ref == 'refs/heads/v2' || github.base_ref == 'v2'
+        run: make parity
