@@ -118,6 +118,13 @@ program bitwhiz
 !                                     wall clock's local tk renamed
 !                                     ticks, no longer hiding module
 !                                     temperature's tk (F-09)
+!    12/19/26    D. E. Kittell        v2, stage 2: a heartbeat line
+!                (with Claude)        every heartbeat_every cycles;
+!                                     mesh_totals split from
+!                                     heartbeat_line, run when a line
+!                                     or a tracer row is due; the
+!                                     heartbeat flushed at most once a
+!                                     second; is_rs decided once
 !
 !**********************************************************************!
 use bits, only: dp,int32,int64,kpt6,zero,half,one,quit
@@ -130,7 +137,8 @@ use shock, only: omp_on,nproc,num_procs,max_threads,num_threads,method, &
    face_slots,cell_slots,dbname,not_finite, &
    kcell,t_end,cycle_max,CFL,BL,BQ,omp_min_zones, &
    alloc_database,dealloc_database,dealloc_layers, &
-   dealloc_materials,dealloc_tracers,plots_only,plot_dt,plot_every
+   dealloc_materials,dealloc_tracers,plots_only,plot_dt,plot_every, &
+   heartbeat_every
 use temperature, only: alloc_temperature,dealloc_temperature, &
    temp_update,temp_cold_cell,nt,kt,tk,etac,tmin_run,tmax_run,hot_k, &
    hot_time,hot_x
@@ -145,7 +153,8 @@ use pics, only: make_pictures
 use eos, only: mg_eos,eos_message,eos_ok
 use av, only: face_step,cell_step,cell_state,cell_dt
 use rs, only: rs_face_states,riemann_face,rs_cell_step,rs_state,rs_cell_dt
-use trace, only: open_tracers,tracer_row,close_tracers,trc_open,trc_file
+use trace, only: open_tracers,tracer_row,tracer_due,close_tracers, &
+   trc_open,trc_file
 use hist, only: open_history,history_frame,close_history,hst_open, &
    hst_file,hst_frames
 use build, only: build_date,build_version       ! written by 'make'
@@ -249,6 +258,9 @@ integer(kind=int32) :: void_k,void_cycle ! first void cell ever, its cycle
 integer(kind=int32) :: nvoid_max        ! most void cells at one time
 real(kind=dp) :: void_time              ! us, when the first one appeared
 logical :: done                         ! leave the time loop
+logical :: is_rs                        ! method RS (else AV), set once
+logical :: hb_due                       ! a heartbeat line this cycle
+integer(kind=int64) :: tick_flush       ! clock at the last heartbeat flush
 logical :: stopped                      ! left at cycle_max, not t_end
 character(len=64) :: endhow             ! how the run ended (heartbeat)
 character(len=25) :: started            ! when the run started (clock)
@@ -370,6 +382,7 @@ if ( kerr > 0 ) then
    write( kpt6, '(1x,i0,a)' ) kerr, ' error(s) in the input deck; stopping.'
    call quit( 1 )                       ! exit status 1, quietly (bits)
 end if
+is_rs = ( method == 'RS' )              ! the method, decided once
 write( kpt6, 204 ) 'Title', trim(title)
 !*** A plots_only run keeps the resolved deck of the run it draws from
 !*** (that is the record of the run), so it writes none of its own.
@@ -509,7 +522,10 @@ write( khb, '(a)' ) '# version : '//build_version()
 write( khb, '(a)' ) '# built   : '//build_date()//', '//compiler_version()
 write( khb, '(a)' ) '# flags   : '//compiler_options()
 write( khb, '(a)' ) '# units   : us, GPa; errors are relative to t = 0'
+if ( heartbeat_every > 1 ) write( khb, '(a,i0,a)' ) '# every   : ', &
+   heartbeat_every, ' cycles (and cycle 0 and the last)'
 flush( khb )                            ! so tail -f sees it now
+call system_clock( tick_flush )
 
 !*** The tracer file, <title>.tracers.csv (module trace), if the deck
 !*** has tracers: two header lines now, a row at cycle 0 (section 6)
@@ -882,7 +898,7 @@ xabs0 = zero
 etot0 = zero
 do k = 1, kmax
    i = icell( k )
-   if ( method == 'RS' ) then
+   if ( is_rs ) then
       ubar = database(juc,i)
    else
       ubar = half*( database(ju,i-1) + database(ju,i+1) )
@@ -1035,7 +1051,7 @@ dtcfl = huge(one)
 kdt   = 0
 do k = 1, kmax
    i   = icell( k )
-   if ( method == 'RS' ) then             ! RS: dx/c (module rs)
+   if ( is_rs ) then             ! RS: dx/c (module rs)
       dtk = rs_cell_dt( database(:,i-2:i+2), database(jc,i) )
    else
       dtk = cell_dt( database(:,i-2:i+2), database(jc,i) )
@@ -1059,7 +1075,8 @@ write( khb, '(a,es16.9,a)' ) '# xmom0   : ', xmom0, '  g/cm^3*mm*km/s'
 write( khb, '(a,es16.9,a)' ) '# etot0   : ', etot0, '  GPa*mm'
 write( khb, '(a)' ) '#   cycle      t (us)     dt (us)  dt cell'// &
    '   max P (GPa)    mass err  energy err   x-momentum   wall (s)'
-call heartbeat_line( dt, kdt, zero )      ! cycle 0: the first dt(0)
+call mesh_totals()                        ! cycle 0: the totals, then
+call heartbeat_line( dt, kdt, zero )      ! the line with the first dt(0)
 call tracer_row( ncycle, time, dt, mtot, etot, ekin, eint, xmom, &
    .false. )                              ! cycle 0, always written
 call history_frame( ncycle, time, .false. )   ! cycle 0, always written
@@ -1180,7 +1197,7 @@ time_loop: do while ( .not. done )
    kburn = huge(kburn)                    ! ... the burn's cold step
    nfall = 0                              ! guard sound speeds (hvrb)
 
-   if ( method == 'RS' ) then
+   if ( is_rs ) then
       call rs_region()                    ! method RS (contained, below)
    else                                   ! method AV:
 
@@ -1301,7 +1318,7 @@ time_loop: do while ( .not. done )
    !*** An EOS failure stops the run, naming the first cell it hit.
    if ( kbad < huge(kbad) ) then
       i = icell( kbad )
-      if ( method == 'RS' .and. burning ) then   ! as the loop called it
+      if ( is_rs .and. burning ) then   ! as the loop called it
          if ( lam(kbad) > zero ) then
             call rs_state( database(:,i-2:i+2), pnew, cnew, dtk, dnew, &
                tens, spl, pbrk, isvoid, ierr, burn_cell(kbad), ifl )
@@ -1309,7 +1326,7 @@ time_loop: do while ( .not. done )
             call rs_state( database(:,i-2:i+2), pnew, cnew, dtk, dnew, &
                tens, spl, pbrk, isvoid, ierr )
          end if
-      else if ( method == 'RS' ) then
+      else if ( is_rs ) then
          call rs_state( database(:,i-2:i+2), pnew, cnew, dtk, dnew, &
             tens, spl, pbrk, isvoid, ierr )
       else if ( burning ) then              ! as the loop called it
@@ -1423,22 +1440,28 @@ time_loop: do while ( .not. done )
       call quit( 1 )
    end if
 
-   !*** Step f: one heartbeat line per cycle, a screen line every 10%.
-   call heartbeat_line( dt_used, kdt_used, pmax )
-   if ( .not. ( time < tnext ) .or. last ) then
-      write( kpt6, '(3x,i10,f12.6,es12.4,f15.6)' ) ncycle, time, &
-         dt_used, pmax
-      do while ( .not. ( time < tnext ) )
-         tnext = tnext + 0.1_dp*t_end
-      end do
-   end if
-
    !*** Done? At t_end, or (the backstop) at cycle_max.
    if ( last ) then
       done = .true.
    else if ( ncycle >= cycle_max ) then
       done    = .true.
       stopped = .true.
+   end if
+
+   !*** Step f: a heartbeat line every heartbeat_every cycles (and on
+   !*** the last), a screen line every 10%. The mesh totals (and the
+   !*** check that the state is all numbers) are computed whenever a
+   !*** heartbeat line or a tracer row needs them: every cycle, with the
+   !*** defaults.
+   hb_due = ( mod( ncycle, heartbeat_every ) == 0 .or. done )
+   if ( hb_due .or. tracer_due( ncycle, time, done ) ) call mesh_totals()
+   if ( hb_due ) call heartbeat_line( dt_used, kdt_used, pmax )
+   if ( .not. ( time < tnext ) .or. last ) then
+      write( kpt6, '(3x,i10,f12.6,es12.4,f15.6)' ) ncycle, time, &
+         dt_used, pmax
+      do while ( .not. ( time < tnext ) )
+         tnext = tnext + 0.1_dp*t_end
+      end do
    end if
 
    !*** A tracer row, if this cycle is an output time (tracer_dt), and
@@ -1812,41 +1835,40 @@ contains
    end subroutine rs_region
 
    !*****************************************************!
-   ! One heartbeat line: cycle, time, the step just      !
-   ! taken and the cell that set it (0 = shortened to    !
-   ! land on t_end), the largest pressure, and the       !
-   ! conservation checks against the t = 0 totals:       !
+   ! The mesh totals, for the heartbeat line and the     !
+   ! tracer row: the conservation checks against the     !
+   ! t = 0 totals:                                       !
    !    mass err    (sum M - mass0)/mass0     exactly 0  !
    !    energy err  (E - etot0)/etot0, E = sum_k M_k*    !
    !                (e_k + ubar_k**2/2), ubar at n+1/2   !
    !    x-momentum  sum_k M_k*ubar_k (constant: the end  !
    !                faces push on void, P = q = 0)       !
-   ! Summed serially, so the line is the same with or    !
-   ! without threads. Flushed, so tail -f sees it now.   !
+   ! Summed serially, so the totals are the same with or !
+   ! without threads. Called whenever a heartbeat line   !
+   ! or a tracer row is due (every cycle, by default).   !
    !                                                     !
-   ! It also checks, every cycle, that the state is      !
-   ! still made of numbers: x, u on every face and rho,  !
-   ! e, P, q, c in every cell. In a debug build a NaN    !
-   ! stops the run on the spot (-ffpe-trap), but not     !
-   ! every machine can trap floating-point errors, and   !
-   ! an optimized build has no traps at all. The check   !
-   ! is one running sum of all those values: a NaN or an !
-   ! infinity anywhere makes the sum one too, so a       !
-   ! finite sum means every value is finite. That costs  !
-   ! one add per value; only when the sum is bad does    !
-   ! find_bad search for the place and stop the run.     !
+   ! It also checks that the state is still made of      !
+   ! numbers: x, u on every face and rho, e, P, q, c in  !
+   ! every cell. In a debug build a NaN stops the run on !
+   ! the spot (-ffpe-trap), but not every machine can    !
+   ! trap floating-point errors, and an optimized build  !
+   ! has no traps at all. The check is one running sum   !
+   ! of all those values: a NaN or an infinity anywhere  !
+   ! makes the sum one too, so a finite sum means every  !
+   ! value is finite. That costs one add per value; only !
+   ! when the sum is bad does find_bad search for the    !
+   ! place and stop the run. (With heartbeat_every > 1   !
+   ! and no tracer row due, a NaN is found within        !
+   ! heartbeat_every cycles; an EOS failure is still     !
+   ! caught on its own cycle, by the pressure loop.)     !
    ! Method RS's own slots (u_star, p_star on the faces, !
    ! uc and the face states in the cells) are in the sum !
    ! too; for method AV they keep their t = 0 values,    !
    ! which costs nothing.                                !
    !*****************************************************!
-   subroutine heartbeat_line( dtu, kdtu, pm )
+   subroutine mesh_totals()
    implicit none
-   real(kind=dp), intent(in) :: dtu       ! us, the step just taken
-   integer(kind=int32), intent(in) :: kdtu ! the cell that set it
-   real(kind=dp), intent(in) :: pm        ! GPa, largest pressure
    integer(kind=int32) :: kk, ii
-   integer(kind=int64) :: ticks
    real(kind=dp) :: ub, ms, et, xm, chk, ek, ei
 
    !*** One pass: the conservation sums, and the running sum chk of
@@ -1860,7 +1882,7 @@ contains
    chk = zero
    do kk = 1, kmax
       ii  = icell( kk )
-      if ( method == 'RS' ) then
+      if ( is_rs ) then
          ub = database(juc,ii)            ! RS: the cell's own velocity
       else
          ub = half*( database(ju,ii-1) + database(ju,ii+1) )
@@ -1892,11 +1914,34 @@ contains
    etot = et                              ! file (EK + EINT = ETOT up
    ekin = ek                              ! to round-off)
    eint = ei
+   end subroutine mesh_totals
+
+   !*****************************************************!
+   ! One heartbeat line: cycle, time, the step just      !
+   ! taken and the cell that set it (0 = shortened to    !
+   ! land on t_end), the largest pressure, and the       !
+   ! conservation checks of mesh_totals (called first).  !
+   ! Flushed at most once a second of wall clock, so     !
+   ! tail -f still sees it live, without asking the      !
+   ! operating system to write the file on every cycle;  !
+   ! the file is closed (and so written in full) at the  !
+   ! end of every run, and before any stop.              !
+   !*****************************************************!
+   subroutine heartbeat_line( dtu, kdtu, pm )
+   implicit none
+   real(kind=dp), intent(in) :: dtu       ! us, the step just taken
+   integer(kind=int32), intent(in) :: kdtu ! the cell that set it
+   real(kind=dp), intent(in) :: pm        ! GPa, largest pressure
+   integer(kind=int64) :: ticks
+
    call system_clock( ticks )
    write( khb, '(i9,f12.6,es12.4,i9,f14.6,es12.3,es12.3,es13.5,f11.3)' ) &
       ncycle, time, dtu, kdtu, pm, merr, eerr, xmom, &
       real(ticks-tick0,dp)/real(rate,dp)
-   flush( khb )
+   if ( ticks - tick_flush >= rate ) then
+      flush( khb )
+      tick_flush = ticks
+   end if
    end subroutine heartbeat_line
 
    !*****************************************************!
@@ -2013,7 +2058,7 @@ contains
    function method_text() result(s)
    implicit none
    character(len=:), allocatable :: s
-   if ( method == 'RS' ) then
+   if ( is_rs ) then
       if ( rs_order == 2 ) then
          s = 'RS, order 2 (MUSCL-Hancock, Van Leer)'
       else

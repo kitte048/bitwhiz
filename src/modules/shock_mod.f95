@@ -59,6 +59,8 @@ module shock
 !                                     layer_t's bpar (by slot); the
 !                                     burn codes and names from module
 !                                     burn_table
+!    12/19/26    D. E. Kittell        heartbeat_every (Output block;
+!                (with Claude)        v2, stage 2)
 !
 !**********************************************************************!
 !
@@ -403,6 +405,9 @@ integer(kind=int32), parameter :: max_movie_frames = 50   ! so a deck
 real(kind=dp)       :: tracer_dt  = zero       ! us, between rows of the
                                                ! tracer file, 0 = every
                                                ! cycle
+integer(kind=int32) :: heartbeat_every = 1    ! a heartbeat line every
+                                               ! this many cycles (and
+                                               ! cycle 0 and the last)
 character(len=80)   :: colormap   = 'viridis'  ! for bitmap pictures; a
                                                ! name bmpmaker knows
                                                ! (tracers: tracer table)

@@ -111,7 +111,8 @@ Units: mm, us, g/cm^3, km/s, GPa. Nothing is converted inside the code.
 
 ### `Output`
 **Nothing given means nothing is written.** The only files every run writes are
-the heartbeat (`<title>.heartbeat`, one line per cycle) and, later, the run log.
+the heartbeat (`<title>.heartbeat`, one line per cycle, or every
+`heartbeat_every` cycles) and, later, the run log.
 A deck with tracers also writes the tracer file, `<title>.tracers.csv`
 (section 8), and a deck with snapshots the history file, `<title>.hist`
 (section 9), and every run that finishes draws its pictures (section 9b). The
@@ -121,6 +122,7 @@ whole block may be left out.
 |---|---|---|---|
 | `tracer` | name location | none | repeatable; see section 8 |
 | `tracer_dt` | number, us | 0 (every cycle) | time between rows of the tracer file |
+| `heartbeat_every` | integer, 1 or more | 1 (every cycle) | a heartbeat line every N cycles, and always cycle 0 and the last; the tracer file's totals and the check that the state is all numbers are done whenever a heartbeat line or a tracer row is due |
 | `plot_every` | integer | 0 (off) | write a snapshot (a frame of the history file, section 9) every N cycles |
 | `plot_dt` | number, us | 0 (off) | also write a snapshot every plot_dt |
 | `movie_frames` | integer, 2 to 50 | 0 (off) | the pressure movie: P against x, one frame from the snapshot nearest each of N times spread evenly over the run (needs snapshots; section 9b) |

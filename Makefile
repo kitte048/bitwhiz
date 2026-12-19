@@ -278,6 +278,7 @@ test: $(EXECS) $(UNIT_TESTS)
 	BIN=$(EXECS) ./tests/run_deck_tests.sh
 	BIN=$(EXECS) ./tests/run_omp_tests.sh
 	BIN=$(EXECS) ./tests/run_hist_tests.sh
+	BIN=$(EXECS) ./tests/run_heartbeat_tests.sh
 	python3 ./tests/manual_check.py
 
 ############################################################

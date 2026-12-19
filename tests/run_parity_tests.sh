@@ -8,12 +8,15 @@
 #     REF=build/reference/v1.9.2/bin/bitwhiz_release \                 #
 #        ./tests/run_parity_tests.sh                                   #
 #                                                                      #
-#  Every deck in input/ and every tests/decks/ok_*.deck runs once on   #
-#  each executable (one thread) and passes if the results printed from #
-#  section 6 on, every heartbeat line, every tracer row, the history   #
-#  file and the pictures are IDENTICAL (tests/compare.sh: only build   #
-#  names and clock times are left out). Every tests/decks/bad_*.deck   #
-#  must stop with the same exit status and the same messages.          #
+#  The decks are the reference's own, from its tree under              #
+#  build/reference/ (a newer deck may use keys the reference does not  #
+#  know). Every deck in its input/ and every tests/decks/ok_*.deck     #
+#  runs once on each executable (one thread) and passes if the         #
+#  results printed from section 6 on, every heartbeat line, every      #
+#  tracer row, the history file and the pictures are IDENTICAL         #
+#  (tests/compare.sh: only build names and clock times are left        #
+#  out). Every tests/decks/bad_*.deck must stop with the same exit     #
+#  status and the same messages.                                       #
 #                                                                      #
 #  This is the gate of the v2 branch (doc/design/v2.md): a change that #
 #  is meant to change no answer must pass it. A change that is meant   #
@@ -22,14 +25,15 @@
 REF=${REF:?set REF to the reference executable (tests/build_reference.sh)}
 NEW=${NEW:-./bin/bitwhiz_release}
 REF=$(cd "$(dirname "$REF")" && pwd)/$(basename "$REF")      # absolute
+REFTREE=${REFTREE:-$(dirname "$(dirname "$REF")")}            # its files
 NEW=$(cd "$(dirname "$NEW")" && pwd)/$(basename "$NEW")
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 . "$(dirname "$0")/report.sh"
 . "$(dirname "$0")/compare.sh"
 
-OK=$(ls input/*.deck tests/decks/ok_*.deck)
-BAD=$(ls tests/decks/bad_*.deck)
+OK=$(cd "$REFTREE" && ls input/*.deck tests/decks/ok_*.deck)
+BAD=$(cd "$REFTREE" && ls tests/decks/bad_*.deck)
 plan $(echo $OK $BAD | wc -w | tr -d ' ') "parity tests"
 
 # A deck as run here: one thread, so this compares the code and nothing
@@ -55,7 +59,7 @@ for deck in $OK; do
    for b in ref new; do
       d="$TMP/$name/$b"; mkdir -p "$d"
       [ $b = ref ] && exe=$REF || exe=$NEW
-      one_thread "$deck" "$d/run.deck"
+      one_thread "$REFTREE/$deck" "$d/run.deck"
       if ! (cd "$d" && "$exe" run.deck > screen.out 2>&1); then
          [ $ok -eq 1 ] && fail "$deck" "the $b run did not finish"; ok=0
       fi
@@ -87,7 +91,7 @@ for deck in $BAD; do
    for b in ref new; do
       d="$TMP/$name/$b"; mkdir -p "$d"
       [ $b = ref ] && exe=$REF || exe=$NEW
-      cp "$deck" "$d/run.deck"
+      cp "$REFTREE/$deck" "$d/run.deck"
       (cd "$d" && "$exe" run.deck > screen.out 2>&1); echo $? > "$d/status"
    done
    a="$TMP/$name/ref"; b="$TMP/$name/new"

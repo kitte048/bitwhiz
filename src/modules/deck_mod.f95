@@ -73,6 +73,8 @@ module deck
 !                (with Claude)        that it pairs only with eos =
 !                                     mie_gruneisen_t and products =
 !                                     ideal_gas (CLAUDE)
+!    12/19/26    D. E. Kittell        Output block: heartbeat_every
+!                (with Claude)        (v2, stage 2)
 !
 !**********************************************************************!
 !
@@ -1189,6 +1191,16 @@ contains
       if (ok .and. x < zero) call deck_error(ln, 'tracer_dt cannot be '// &
          'negative (0 writes a row every cycle)')
       if (ok .and. x >= zero) tracer_dt = x
+   case ('heartbeat_every')
+      ! A heartbeat line every this many cycles (cycle 0 and the last
+      ! are always written); 1, the default, is every cycle.
+      call get_int(ln, key, val, iv, ok)
+      if (ok .and. iv < 1) then
+         call deck_error(ln, 'heartbeat_every = '//itoa(iv)//' must be '// &
+            '1 or more (1 writes a line every cycle)')
+      else if (ok) then
+         heartbeat_every = iv
+      end if
    case ('colormap')
       ! The colormaps built into bitwhiz (src/colormaps), by the names
       ! bmpmaker knows them.
@@ -1253,8 +1265,9 @@ contains
       tracer(ntrc)%line = ln
    case default
       call unknown_key(ln, key, 'in the Output block', &
-         'tracer, tracer_dt, plot_every, plot_dt, movie_frames, '// &
-         'colormap, plot_range, plot_u_lo, plot_u_hi, plot_p_lo, plot_p_hi')
+         'tracer, tracer_dt, heartbeat_every, plot_every, plot_dt, '// &
+         'movie_frames, colormap, plot_range, plot_u_lo, plot_u_hi, '// &
+         'plot_p_lo, plot_p_hi')
    end select
    end subroutine key_output
 
@@ -1681,9 +1694,9 @@ contains
    case ('title', 't_end', 'cycle_max', 'num_threads', 'omp_min_zones', &
          'plots_only')
       b = 'the Run block'
-   case ('tracer', 'tracer_dt', 'plot_every', 'plot_dt', 'movie_frames', &
-         'colormap', 'plot_range', 'plot_u_lo', 'plot_u_hi', 'plot_p_lo', &
-         'plot_p_hi')
+   case ('tracer', 'tracer_dt', 'heartbeat_every', 'plot_every', &
+         'plot_dt', 'movie_frames', 'colormap', 'plot_range', 'plot_u_lo', &
+         'plot_u_hi', 'plot_p_lo', 'plot_p_hi')
       b = 'the Output block'
    case ('method', 'bl', 'bq', 'cfl', 'order')
       b = 'the Solver block'
@@ -2122,6 +2135,8 @@ contains
    call kv(lu, 2, 'plot_p_hi',   fmt_real(plot_p_hi))
    call kv(lu, 2, 'tracer_dt',   fmt_real(tracer_dt), &
       merge('us, 0 = every cycle', 'us                 ', tracer_dt <= zero))
+   call kv(lu, 2, 'heartbeat_every', itoa(heartbeat_every), &
+      'cycles between heartbeat lines')
    do it = 1, ntrc
       associate (t => tracer(it))
          where = 'x0 = '//fmt_real(t%x0)//' mm, '

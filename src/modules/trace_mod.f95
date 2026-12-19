@@ -55,6 +55,8 @@ module trace
 !                                     long name after the first tracer's
 !                                     DMG one column right (found by an
 !                                     ME 697 student on nanoHUB, 1.6.0)
+!    12/19/26    D. E. Kittell        tracer_due: whether a row is due
+!                (with Claude)        this cycle (v2, stage 2)
 !
 !**********************************************************************!
 use bits,  only: dp, int32, zero
@@ -66,7 +68,8 @@ use bits,  only: qnan_dp                ! (not ieee_value: bit_mod)
 implicit none
 private
 
-public :: open_tracers, tracer_row, close_tracers, trc_open, trc_file
+public :: open_tracers, tracer_row, tracer_due, close_tracers, trc_open, &
+   trc_file
 
 !**********************************************************************!
 ! THE COLUMN TABLE. One entry per column of each tracer, in the order
@@ -219,8 +222,22 @@ contains
    end subroutine open_tracers
 
    !******************************************************************!
+   ! Whether tracer_row will write a row this cycle (the same test it !
+   ! makes): the caller computes the mesh totals the row holds only   !
+   ! when a row or a heartbeat line needs them.                       !
+   !******************************************************************!
+   logical function tracer_due( ncycle, time, last )
+   implicit none
+   integer(kind=int32), intent(in) :: ncycle ! cycle number, n
+   real(kind=dp), intent(in) :: time      ! us
+   logical, intent(in) :: last            ! the run's last cycle
+   tracer_due = trc_open .and. .not. ( tracer_dt > zero .and. &
+      ncycle > 0 .and. .not. last .and. time < tnext )
+   end function tracer_due
+
+   !******************************************************************!
    ! One row, if this cycle is an output time. Called once per cycle, !
-   ! after the heartbeat line, with that line's totals.               !
+   ! with the totals it holds (computed when tracer_due says so).     !
    !                                                                  !
    ! tracer_dt = 0: every cycle. Otherwise the first cycle at or      !
    ! after each multiple of tracer_dt, at that cycle's own time       !
