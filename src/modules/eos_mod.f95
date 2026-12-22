@@ -38,6 +38,11 @@ module eos
 !                                     review)
 !    11/05/26    D. E. Kittell        unusable: snan_dp (module bits),
 !                (with Claude)        not ieee_value, for gfortran 8
+!    12/19/26    D. E. Kittell        mg_pressure_ref and
+!                (with Claude)        mg_soundspeed_ref: P, then c at a
+!                                     kept P, with mg_ref once (v2,
+!                                     stage 3); mg_pressure and
+!                                     mg_soundspeed made of them
 !
 !**********************************************************************!
 !
@@ -154,23 +159,32 @@ module eos
 !  Spall (the tension a material can hold, then failure) and the
 !  "first cell to go tensile" flag are NOT here: the EOS reports a
 !  negative pressure honestly, and the time loop decides what to do
-!  with it. For that the EOS comes in three calls:
+!  with it. For that the EOS comes in these calls:
 !
 !     mg_eos        ( rho, e, ..., p, c, ierr )   both, c at that p
 !     mg_pressure   ( rho, e, ..., p, ierr )      P alone
 !     mg_soundspeed ( rho, p, ..., c, ierr )      c at a GIVEN p
 !
 !  so the loop can do what it needs: P, then (for a broken cell) the
-!  P >= 0 floor, then c at the pressure it kept. All three share one
-!  private routine (mg_ref) for the volume-only part, so they agree to
-!  the last bit.
+!  P >= 0 floor, then c at the pressure it kept. For the time loop's
+!  own cells (module av, cell_pressure), which need both every cycle,
+!  the same two steps come in a pair that evaluates the volume-only part
+!  once:
+!
+!     mg_pressure_ref   ( rho, e, ..., p, v, phip, ierr )
+!     mg_soundspeed_ref ( v, p, R0, G0, phip, c, ierr )
+!
+!  All of them share one routine (mg_ref) for the volume-only part, and
+!  mg_pressure and mg_soundspeed are made of the pair, so every call
+!  agrees with every other to the last bit.
 !
 !**********************************************************************!
 use bits, only: dp, int32, zero, half, one, two
 implicit none
 private
 
-public :: mg_eos, mg_pressure, mg_soundspeed, eos_message
+public :: mg_eos, mg_pressure, mg_soundspeed, mg_pressure_ref, &
+   mg_soundspeed_ref, eos_message
 public :: eos_ok, eos_bad_density, eos_too_compressed, eos_bad_soundspeed
 
 !*** Status codes returned in ierr.
@@ -223,7 +237,27 @@ contains
    real(kind=dp), intent(in)  :: rho, e, R0, C0, S1, S2, G0  ! as mg_eos
    real(kind=dp), intent(out) :: p       ! pressure, GPa
    integer(kind=int32), intent(out) :: ierr ! eos_ok, or why not
-   real(kind=dp) :: v, phi, phip, unused
+   real(kind=dp) :: v, phip
+
+   call mg_pressure_ref( rho, e, R0, C0, S1, S2, G0, p, v, phip, ierr )
+   end subroutine mg_pressure
+
+   !******************************************************************!
+   ! The pressure, and what the sound speed at a pressure the caller  !
+   ! keeps will need: V and phi'(V). With mg_soundspeed_ref this is   !
+   ! mg_pressure then mg_soundspeed, with the volume-only part        !
+   ! (mg_ref) evaluated once instead of twice; the time loop calls    !
+   ! the pair for every cell, every cycle (module av, cell_pressure). !
+   !******************************************************************!
+   elemental subroutine mg_pressure_ref( rho, e, R0, C0, S1, S2, G0, p, v, &
+      phip, ierr )
+   implicit none
+   real(kind=dp), intent(in)  :: rho, e, R0, C0, S1, S2, G0  ! as mg_eos
+   real(kind=dp), intent(out) :: p       ! pressure, GPa
+   real(kind=dp), intent(out) :: v       ! specific volume, cm^3/g
+   real(kind=dp), intent(out) :: phip    ! phi' = (dP/dV)_e
+   integer(kind=int32), intent(out) :: ierr ! eos_ok, or why not
+   real(kind=dp) :: phi, unused
 
    call mg_ref( rho, R0, C0, S1, S2, G0, v, phi, phip, ierr )
    if ( ierr == eos_ok ) then
@@ -231,7 +265,7 @@ contains
    else
       call unusable( p, unused )
    end if
-   end subroutine mg_pressure
+   end subroutine mg_pressure_ref
 
    !******************************************************************!
    ! The sound speed at density rho and a GIVEN pressure p,           !
@@ -251,9 +285,31 @@ contains
    real(kind=dp) :: v, phi, phip, unused
 
    call mg_ref( rho, R0, C0, S1, S2, G0, v, phi, phip, ierr )
-   if ( ierr == eos_ok ) call sound( v, p, R0*G0, phip, c, ierr )
-   if ( ierr /= eos_ok ) call unusable( c, unused )
+   if ( ierr == eos_ok ) then
+      call mg_soundspeed_ref( v, p, R0, G0, phip, c, ierr )
+   else
+      call unusable( c, unused )
+   end if
    end subroutine mg_soundspeed
+
+   !******************************************************************!
+   ! The sound speed at a GIVEN pressure p, from the V and phi'(V)    !
+   ! mg_pressure_ref returned for the same density: c**2 = V**2*      !
+   ! ( R0*G0*p - phi' ), guarded as mg_soundspeed is.                 !
+   !******************************************************************!
+   elemental subroutine mg_soundspeed_ref( v, p, R0, G0, phip, c, ierr )
+   implicit none
+   real(kind=dp), intent(in)  :: v       ! specific volume, cm^3/g
+   real(kind=dp), intent(in)  :: p       ! pressure to use, GPa
+   real(kind=dp), intent(in)  :: R0, G0  ! as mg_eos
+   real(kind=dp), intent(in)  :: phip    ! phi' = (dP/dV)_e (mg_pressure_ref)
+   real(kind=dp), intent(out) :: c       ! isentropic sound speed, km/s
+   integer(kind=int32), intent(out) :: ierr ! eos_ok, or why not
+   real(kind=dp) :: unused
+
+   call sound( v, p, R0*G0, phip, c, ierr )
+   if ( ierr /= eos_ok ) call unusable( c, unused )
+   end subroutine mg_soundspeed_ref
 
    !******************************************************************!
    ! The volume-only part of the EOS: V, phi(V) and phi'(V), from the !

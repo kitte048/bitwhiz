@@ -55,6 +55,10 @@ module av
 !                                     rhold, eshold; module hvrb)
 !    11/06/26    D. E. Kittell        burn_cell_t and the closure from
 !                (with Claude)        module mixture (was hvrb)
+!    12/19/26    D. E. Kittell        cell_pressure: mg_pressure_ref
+!                (with Claude)        and mg_soundspeed_ref, the EOS's
+!                                     volume-only part once a cell
+!                                     (v2, stage 3)
 !
 !**********************************************************************!
 !
@@ -86,7 +90,8 @@ module av
 use bits,  only: dp, int32, zero, half, one
 use shock, only: nvar, jx, ju, ju_old, jmf, jm, jrho, je, &
    jp, jq, jrho_old, jr0, jc0, js1, js2, jg0, jdam, jsp
-use eos,   only: mg_pressure, mg_soundspeed, eos_ok, eos_bad_soundspeed
+use eos,   only: mg_pressure_ref, mg_soundspeed_ref, eos_ok, &
+   eos_bad_soundspeed
 use mixture, only: burn_cell_t, mix_state
 implicit none
 private
@@ -306,6 +311,7 @@ contains
    integer(kind=int32), intent(out), optional :: cflag ! mix_state's ifb
    real(kind=dp), parameter :: ftens = 1.0e-9_dp ! round-off floor / K0
    real(kind=dp) :: rho, pfail, theta, dpdlam
+   real(kind=dp) :: v, phip                     ! for c at the kept P
    integer(kind=int32) :: ifb
    logical :: broken
 
@@ -342,9 +348,10 @@ contains
       end if
    end if
 
-   !*** 1. Pressure.
-   call mg_pressure( rho, s(je), s(jr0), s(jc0), s(js1), s(js2), s(jg0), &
-      p, ierr )
+   !*** 1. Pressure, and the V and phi' that step 3 needs (the
+   !***    volume-only part of the EOS, evaluated once for both).
+   call mg_pressure_ref( rho, s(je), s(jr0), s(jc0), s(js1), s(js2), &
+      s(jg0), p, v, phip, ierr )
    if ( ierr /= eos_ok ) then
       cs = p                                    ! NaN, like p
       return
@@ -363,8 +370,7 @@ contains
    if ( broken ) p = max( p, zero )
 
    !*** 3. Sound speed at the pressure kept.
-   call mg_soundspeed( rho, p, s(jr0), s(jc0), s(js1), s(js2), s(jg0), &
-      cs, ierr )
+   call mg_soundspeed_ref( v, p, s(jr0), s(jg0), phip, cs, ierr )
    if ( ierr == eos_bad_soundspeed .and. .not. ( p > zero ) .and. &
         rho < s(jr0) ) then                     ! stretched past c = 0
       void = .true.
