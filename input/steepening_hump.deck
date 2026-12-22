@@ -37,7 +37,7 @@ Begin bitwhiz
   movie_frames = 25             # the pressure movie, 0 to 3.5 us
   tracer_dt    = 0.002          # us between tracer rows (a shock's rise
                                 # is a few ns at this mesh)
-  colormap     = viridis
+  heartbeat_every = 100         # cycles between heartbeat lines
 
   tracer = c01  C@0.05          # x =  1 mm: the pulse as it leaves B
   tracer = c03  C@0.15          #       3 mm: about where it turns a shock

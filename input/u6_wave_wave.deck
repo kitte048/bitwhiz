@@ -50,6 +50,7 @@ Begin bitwhiz
                                 # 775 rows), so the fronts are not
                                 # drawn as stairs
   tracer_dt = 0                 # every cycle
+  heartbeat_every = 100         # cycles between heartbeat lines
   colormap  = smoothcoolwarm
   plot_u_lo = 0.090909          # u colors from -1.0 km/s: 0.2/2.2 of
                                 # the u range (-1.2 to 1.0), so the

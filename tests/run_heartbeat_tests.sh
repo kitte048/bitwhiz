@@ -48,10 +48,11 @@ for deck in $DECKS; do
    name=$(basename "$deck" .deck)
    a="$TMP/$name/every1"; b="$TMP/$name/every$N"
    mkdir -p "$a" "$b"
-   cp "$deck" "$a/run.deck"
+   # The deck without a heartbeat_every of its own: every cycle.
+   grep -viE '^[ 	]*heartbeat_every[ 	]*=' "$deck" > "$a/run.deck"
    awk -v n=$N '{ print }
       tolower($0) ~ /^[ \t]*begin[ \t]+output[ \t]*(#.*)?$/ {
-         print "  heartbeat_every = " n }' "$deck" > "$b/run.deck"
+         print "  heartbeat_every = " n }' "$a/run.deck" > "$b/run.deck"
    if ! grep -q "heartbeat_every = $N" "$b/run.deck"; then
       fail "$deck" "no Output block to put heartbeat_every in"; continue
    fi

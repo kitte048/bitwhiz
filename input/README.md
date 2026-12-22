@@ -126,7 +126,7 @@ whole block may be left out.
 | `plot_every` | integer | 0 (off) | write a snapshot (a frame of the history file, section 9) every N cycles |
 | `plot_dt` | number, us | 0 (off) | also write a snapshot every plot_dt |
 | `movie_frames` | integer, 2 to 50 | 0 (off) | the pressure movie: P against x, one frame from the snapshot nearest each of N times spread evenly over the run (needs snapshots; section 9b) |
-| `colormap` | name | `viridis` | for bitmap pictures: `grayscale`, `viridis`, `plasma`, `inferno`, `blackbody`, `kindlmann`, `extendedkindlmann`, `smoothcoolwarm`, `bentcoolwarm` |
+| `colormap` | name | `viridis` | for the kernel's bitmap pictures only (the Python pictures have their own themes, section 9b): `grayscale`, `viridis`, `plasma`, `inferno`, `blackbody`, `kindlmann`, `extendedkindlmann`, `smoothcoolwarm`, `bentcoolwarm` |
 | `plot_range` | `robust` or `full` | `robust` | each t-x diagram's color range: `full` is the data's min to its max; `robust` the min to the top the run held for 50 cycles, when the max is a spike above that (section 9b) |
 | `plot_u_lo`, `plot_u_hi` | number, 0 to 1 | 0, 1 | the u t-x diagram's color window, as fractions of its color range (lo below hi; section 9b) |
 | `plot_p_lo`, `plot_p_hi` | number, 0 to 1 | 0, 1 | the same for the P t-x diagram |
@@ -868,6 +868,12 @@ Find variables by name, not by position: new
 variables are only ever added at the end of part 2.
 
 ### 9b. Pictures
+> **Two sets, for now** (v2, Dec 2026). This section is about the bitmaps the
+> kernel draws. `python/bitwhiz_plots` draws the same pictures from the same
+> files, better, and will replace them (`python/README.md`,
+> `doc/design/v2.md`). It follows this section's rules and reads the same
+> keys, except `colormap`.
+
 At the end of a run, and in a `plots_only` run, bitwhiz reports (section 9 of
 the screen) and writes, in the folder the run starts from:
 

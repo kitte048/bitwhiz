@@ -45,7 +45,7 @@ Begin bitwhiz
                                 # 775 rows), so the fronts are not
                                 # drawn as stairs
   tracer_dt = 0                 # every cycle (about 390 rows)
-  colormap  = viridis
+  heartbeat_every = 10          # cycles between heartbeat lines
 
   tracer = impact  A:B          # u_1 = 0.500 km/s, P_1 = 8.351 GPa
   tracer = in_a    A@0.5        # x = -3.5: u from 1.0 to u_1 at 0.58 us

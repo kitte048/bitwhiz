@@ -29,7 +29,10 @@ Begin bitwhiz
   movie_frames = 35             # the pressure movie, 0 to 5.0 us
   tracer_dt   = 0.005           # us between tracer rows (the
                                 # reference's spacing); 0 = every cycle
-  colormap    = viridis         # for bitmap pictures
+  heartbeat_every = 100         # cycles between heartbeat lines
+  plot_u_hi   = 0.68            # u colors to 3.0 km/s: 0.68 of the u
+                                # range (0 to 4.4, the PMMA's released
+                                # surface), so the shocks stand out
 
   tracer = pdv     MatX:PMMA    # the PDV signal
   tracer = impact  Al:MatX      # impact plane
@@ -142,6 +145,7 @@ Notes (ignored by the parser):
 #                     A@f    fraction f across layer A (0 left, 1 right)
 #                     12.3   an x position, mm
 #    tracer_dt      us between tracer rows      (0 = every cycle)
+#    heartbeat_every  cycles between heartbeat lines  (1 = every cycle)
 #    plot_dt        us between snapshots        (0 = off)
 #    plot_every     cycles between snapshots    (0 = off)
 #                   either one on writes <title>.hist and the t-x
@@ -150,7 +154,8 @@ Notes (ignored by the parser):
 #                   snapshots): P against x from the snapshots
 #                   nearest N times spread over the run,
 #                   <title>.mv_p_<cycle>.bmp
-#    colormap       viridis (default), plasma, inferno, blackbody,
+#    colormap       the bitmaps' colors (the Python pictures have their
+#                   own): viridis (default), plasma, inferno, blackbody,
 #                   kindlmann, extendedkindlmann, smoothcoolwarm,
 #                   bentcoolwarm, grayscale
 #    plot_range     robust (default): colors from the min to the top

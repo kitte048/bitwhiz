@@ -12,16 +12,17 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import LineCollection
 from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
-from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import FuncFormatter, MaxNLocator, ScalarFormatter
 from .data import Run, RunError, nice_ends, padded_ends, paint
 from .look import (GOLD, INK, MIST, WHITE, colormap, font, theme_named)
 
-NAMES = {'P': ('pressure', 'pressure  (GPa)'),
-         'u': ('velocity', 'velocity  (km/s)')}
+NAMES = {'P': ('pressure', 'GPa'), 'u': ('velocity', 'km/s')}
+POSITION, TIME = ('position  x', 'mm'), ('time  t', u'\u00b5s')
 METHODS = {'AV': 'artificial viscosity', 'RS': 'Riemann solver'}
 FPS = 30                    # the movie's frames a second
 SECONDS = 1 / 7.0           # its length: this for each of movie_frames
 CURVE = 2.0                 # curves, points
+SMALLEST = 0.7              # a line of text shrinks this far, then is cut
 
 
 #*** The page: a dark ground, a plot area, a line or two of text below.
@@ -40,29 +41,72 @@ def page(width, height, dpi, box):
     return fig, ax, px[2], px[3]
 
 
-def label_axes(ax, k, xlabel=None, ylabel=None):
+def scale(axis, label, unit):
+    """An axis's title. Numbers too small or large to read in plain figures
+    get their power of ten here, once, and not on every tick."""
+    top = max(abs(v) for v in axis.get_view_interval())
+    if top == 0 or 0.01 <= top < 1e5:
+        axis.set_major_formatter(ScalarFormatter(useOffset=False))
+        return '%s  (%s)' % (label, unit)
+    e = int(np.floor(np.log10(top) + 1e-9))
+    axis.set_major_formatter(FuncFormatter(
+        lambda v, _: ('%.6g' % (v / 10.0 ** e)).replace('-', u'\u2212')))
+    power = str(e).translate({ord(c): u for c, u in zip(
+        '-0123456789', u'\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075'
+        u'\u2076\u2077\u2078\u2079')})
+    return u'%s  (10%s %s)' % (label, power, unit)
+
+
+def label_axes(ax, k, x=None, y=None):
+    """The ticks' look, and the axes' titles: x, y = (words, unit). The
+    limits must be set."""
     ax.tick_params(colors=MIST, length=4 * k, width=0.6 * k, pad=4 * k)
     ax.xaxis.set_major_locator(MaxNLocator(8, steps=[1, 2, 5, 10]))
     ax.yaxis.set_major_locator(MaxNLocator(7, steps=[1, 2, 5, 10]))
+    if x:
+        ax.set_xlabel(scale(ax.xaxis, *x), color=MIST,
+                      fontproperties=font(10.5 * k), labelpad=6 * k)
+    if y:
+        ax.set_ylabel(scale(ax.yaxis, *y), color=MIST,
+                      fontproperties=font(10.5 * k), labelpad=8 * k)
     for t in ax.get_xticklabels() + ax.get_yticklabels():
         t.set_fontproperties(font(9 * k))
-    if xlabel:
-        ax.set_xlabel(xlabel, color=MIST, fontproperties=font(10.5 * k),
-                      labelpad=6 * k)
-    if ylabel:
-        ax.set_ylabel(ylabel, color=MIST, fontproperties=font(10.5 * k),
-                      labelpad=8 * k)
+
+
+def make_room(fig, ax, side='left'):
+    """Move the plot area's side in, by whole pixels, if the y axis's
+    numbers and title would run off that side of the page."""
+    W = fig.bbox.width
+    b = ax.yaxis.get_tightbbox(fig.canvas.get_renderer())
+    over = (0.008 * W - b.x0) if side == 'left' else (b.x1 - 0.992 * W)
+    if over <= 0:
+        return 0.0
+    over = np.ceil(over) / W
+    p = ax.get_position()
+    if side == 'left':
+        ax.set_position([p.x0 + over, p.y0, p.width - over, p.height])
+    else:
+        ax.set_position([p.x0 - over, p.y0, p.width, p.height])
+    return over
 
 
 def text_width(fig, t):
     return t.get_window_extent(fig.canvas.get_renderer()).width
 
 
-def fit(fig, t, room):
-    """Set a line of text smaller if it is wider than room (pixels)."""
+def fit(fig, t, room, tail=0):
+    """Make a line of text no wider than room (pixels): smaller, as far as
+    it can still be read, then cut, with an ellipsis before its last tail
+    characters."""
     w = text_width(fig, t)
-    if w > room:
-        t.set_size(t.get_size() * room / w)
+    if w <= room:
+        return
+    t.set_size(t.get_size() * max(room / w, SMALLEST))
+    s = t.get_text()
+    head, end = s[:len(s) - tail], s[len(s) - tail:]
+    while head and text_width(fig, t) > room:
+        head = head[:-1]
+        t.set_text(head.rstrip() + u'\u2026' + end)
 
 
 def footer(fig, k, left, base, caption, small):
@@ -131,6 +175,24 @@ def draw_tx(run, var, out, theme='boilermaker', ends=None, size=(12, 8),
                            (left, bottom, right - 0.025 - left, 0.95 - bottom))
     (xa, xb), (ta, tb) = run.x_axis(), run.t_axis()
     lo, hi = run.window(var, ends)
+    cax = fig.add_axes([right, ax.get_position().y0, 0.012,
+                        ax.get_position().height], facecolor=INK)
+    for s in cax.spines.values():
+        s.set_visible(False)
+    cax.yaxis.tick_right()
+    cax.yaxis.set_label_position('right')
+    cax.set_ylim(lo, hi)
+    label_axes(cax, k, None, NAMES[var])
+    cax.set_xticks([])
+    ax.set_xlim(xa, xb)
+    ax.set_ylim(ta, tb)
+    label_axes(ax, k, POSITION, TIME)
+    # The page first: the numbers set its margins, then the plot area its
+    # pixels.
+    make_room(fig, ax)
+    p, over = ax.get_position(), make_room(fig, cax, 'right')
+    ax.set_position([p.x0, p.y0, p.width - over, p.height])
+    nx = int(round(ax.get_position().width * fig.bbox.width))
     cm = colormap(theme)
     lut = cm(np.arange(cm.N))[:, :3] * 255
     img = paint(run, var, np.linspace(xa, xb, nx + 1),
@@ -142,7 +204,6 @@ def draw_tx(run, var, out, theme='boilermaker', ends=None, size=(12, 8),
         ax.plot(run.x[:, f], run.t, color=MIST, lw=0.6 * k, alpha=0.55)
     ax.set_xlim(xa, xb)
     ax.set_ylim(ta, tb)
-    label_axes(ax, k, 'position  x  (mm)', u'time  t  (\u00b5s)')
     # The layers' names, along the bottom, each inside its own layer.
     y = ta + 0.018 * (tb - ta)
     j = int(np.searchsorted(run.t, y + 0.01 * (tb - ta)).clip(0, len(run.t) - 1))
@@ -157,17 +218,9 @@ def draw_tx(run, var, out, theme='boilermaker', ends=None, size=(12, 8),
         if text_width(fig, t) > 0.9 * (b - a) / (xb - xa) * nx:
             t.remove()
     # The colors.
-    p = ax.get_position()
-    cax = fig.add_axes([right, p.y0, 0.012, p.height], facecolor=INK)
     cax.imshow(cm(np.linspace(1, 0, 1024))[:, None, :3], aspect='auto',
                extent=(0, 1, lo, hi), interpolation='bilinear')
-    for s in cax.spines.values():
-        s.set_visible(False)
-    cax.yaxis.tick_right()
-    cax.yaxis.set_label_position('right')
-    label_axes(cax, k, None, NAMES[var][1])
-    cax.set_xticks([])
-    footer(fig, k, p.x0, 0.025 + 0.012 * text, caption or deck_caption(run),
+    footer(fig, k, left, 0.025 + 0.012 * text, caption or deck_caption(run),
            small or describe(run))
     fig.savefig(out, dpi=dpi, facecolor=INK)
     return out
@@ -187,14 +240,17 @@ def draw_tracer(run, name, out, theme='boilermaker', size=(8, 5.4), dpi=150):
             solid_joinstyle='round', clip_on=False)
     ax.set_xlim(*nice_ends(float(t[0]), float(t[-1])))
     ax.set_ylim(*padded_ends(float(u.min()), float(u.max())))
-    label_axes(ax, k, u'time  t  (\u00b5s)', 'velocity  u  (km/s)')
+    label_axes(ax, k, TIME, ('velocity  u', 'km/s'))
+    make_room(fig, ax)
     head = fig.text(0.125, 0.915, name, color=WHITE,
                     fontproperties=font(15 * k, True), va='baseline')
+    fit(fig, head, 0.45 * fig.bbox.width)
     x = 0.125 + (text_width(fig, head) + 12 * k * dpi / 72.0) / fig.bbox.width
     s = re.sub(r'(\.\d*?)0+(?= mm)', r'\1', where).replace('. mm', ' mm')
     t = fig.text(x, 0.915, s, color=GOLD, fontproperties=font(9.5 * k),
                  va='baseline')
-    fit(fig, t, (0.96 - x) * fig.bbox.width)
+    fit(fig, t, (0.96 - x) * fig.bbox.width,
+        len(s) - s.index(', x0') if ', x0' in s else 0)
     fig.savefig(out, dpi=dpi, facecolor=INK)
     return out
 
@@ -229,7 +285,9 @@ def draw_movie(run, out, theme='boilermaker', caption=None, ffmpeg=None):
     ax.set_xlim(xa, xb)
     ax.set_ylim(ya, yb)
     ax.grid(color=MIST, alpha=0.10, lw=0.6 * k)
-    label_axes(ax, k, 'position  x  (mm)', NAMES['P'][1])
+    label_axes(ax, k, POSITION, NAMES['P'])
+    make_room(fig, ax)
+    nx = ax.get_position().width * fig.bbox.width
     footer(fig, k, 0.075, 0.045, caption or deck_caption(run), describe(run))
     # What moves: the interfaces, the layers' names, P, and the clock.
     color = theme_named(theme)['curve']
@@ -254,6 +312,8 @@ def draw_movie(run, out, theme='boilermaker', caption=None, ffmpeg=None):
            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18',
            '-movflags', '+faststart', part]
     edge = faces(run)
+    # Three figures of the run's length, whatever it is.
+    places = int(np.clip(2 - np.floor(np.log10(max(run.t[-1], 1e-9))), 0, 9))
     try:
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -263,12 +323,13 @@ def draw_movie(run, out, theme='boilermaker', caption=None, ffmpeg=None):
                 canvas.restore_region(still)
                 walls.set_segments([[(x[f], ya), (x[f], yb)] for f in edge])
                 curve.set_data(0.5 * (x[1:] + x[:-1]), np.clip(P, ya, yb))
-                clock.set_text(u'%.2f \u00b5s' % run.t[j])
+                clock.set_text(u'%.*f \u00b5s' % (places, run.t[j]))
                 ax.draw_artist(walls)
                 ax.draw_artist(curve)
                 for t, l, w in zip(names, run.layers, wide):
                     a, b = x[l[2]], x[l[3]]
-                    if b - a > w:
+                    t.set_visible(b - a > w)
+                    if t.get_visible():
                         t.set_x(0.5 * (a + b))
                         ax.draw_artist(t)
                 ax.draw_artist(clock)

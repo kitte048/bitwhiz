@@ -14,7 +14,9 @@
 #**********************************************************************#
 REF=${REF:?set REF to the reference executable (tests/build_reference.sh)}
 REF=$(cd "$(dirname "$REF")" && pwd)/$(basename "$REF")
-DECK=${DECK:-input/me697_double_shock_2p00.deck}
+# The reference's own copy of the deck, as in run_parity_tests.sh: this
+# tree's may use keys the reference does not know.
+DECK=${DECK:-$(dirname "$(dirname "$REF")")/input/me697_double_shock_2p00.deck}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 . "$(dirname "$0")/report.sh"

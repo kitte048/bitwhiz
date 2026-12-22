@@ -27,7 +27,7 @@ Begin bitwhiz
  Begin Output
   plot_dt   = 0.01              # us between snapshots
   tracer_dt = 0.005             # us between tracer rows
-  colormap  = viridis
+  heartbeat_every = 100         # cycles between heartbeat lines
 
   tracer = drive  A:B           # the interface: the drive B feels
   tracer = mid_b  B@0.5         # halfway through B

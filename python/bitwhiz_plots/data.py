@@ -71,11 +71,15 @@ def nice_ends(lo, hi):
             float(np.ceil(hi / step - 1e-9) * step))
 
 
+def is_flat(lo, hi):
+    """Do the values differ by round-off only?"""
+    return not hi - lo > 1e-9 * max(abs(lo), abs(hi), 1.0)
+
+
 def padded_ends(lo, hi):
     """The y axis of a curve: 5% beyond its values, then nice_ends. A curve
     flat to round-off gets a flat line's axis, not its round-off's."""
-    flat = not hi - lo > 1e-9 * max(abs(lo), abs(hi), 1.0)
-    pad = 0.05 * (max(abs(hi), 1.0) if flat else hi - lo)
+    pad = 0.05 * (max(abs(hi), 1.0) if is_flat(lo, hi) else hi - lo)
     return nice_ends(lo - pad, hi + pad)
 
 
@@ -238,8 +242,11 @@ class Run:
     def window(self, var, ends=None):
         """The values the first and last color stand for: the deck's
         plot_*_lo and plot_*_hi as fractions of span(), or ends = (lo, hi)
-        in km/s or GPa, either of them None to leave it to the deck."""
+        in km/s or GPa, either of them None to leave it to the deck. Values
+        flat to round-off get one color, not a picture of the round-off."""
         lo, hi = self.span(var)
+        if is_flat(lo, hi):
+            lo, hi = padded_ends(lo, hi)
         f = [self.settings['plot_%s_%s' % (var.lower(), e)]
              for e in ('lo', 'hi')]
         out = [lo + f[0] * (hi - lo), lo + f[1] * (hi - lo)]

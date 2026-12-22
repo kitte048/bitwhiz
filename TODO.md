@@ -445,6 +445,15 @@ need no tables.
       hold may suit an inert broken cell: e_c frozen at the break.
 - [ ] **Constants per cell** for grading (section 7): the database's
       layout for them, when grading starts.
+- [ ] **An EOS stop in a stack of foils** (found Dec 22, 2026, at v2 stage
+      4b; v1.9.2 stops the same way, at the same cell and cycle). A 2 mm Al
+      flyer at 1.0 km/s into 24 foils of 0.15 mm, copper and PMMA in turn, 12
+      cells each, then 6 mm of PMMA; method RS, order 2, CFL 0.6, spall
+      strength 5 GPa everywhere. At 1.548 us a PMMA cell (foil_17) stops the
+      run: "compressed past the reach of the Hugoniot (Us > 100*C0)". At 0.3
+      km/s it finishes. Find out whether it is the problem (PMMA held in
+      5 GPa of tension, then recompressed) or the method: a realistic spall
+      strength, method AV, order 1 and a finer mesh.
 
 ## 6. Material models: new ones
 Each one checked against the commercial reference code on a small set of

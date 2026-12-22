@@ -46,7 +46,7 @@ Begin bitwhiz
                                 # 775 rows), so the fronts are not
                                 # drawn as stairs
   tracer_dt = 0                 # every cycle
-  colormap  = viridis
+  heartbeat_every = 100         # cycles between heartbeat lines
 
   tracer = in_a       A@0.75    # x = 7.75: u_1, then u_2 (reflected wave)
   tracer = interface  A:B       # u_2 from t = 1.50 us

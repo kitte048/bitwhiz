@@ -55,6 +55,22 @@ as it always did. It now runs at 30 frames a second, each frame the snapshot
 nearest its time, so a deck with few snapshots repeats some. The axes hold for
 the whole movie.
 
+## Any deck, not only the class problem
+A page has to work for a deck nobody has written yet, so:
+- a layer's name is drawn only where it fits inside its layer (a stack of thin
+  foils shows its interfaces and not its names);
+- numbers too small or large to read plainly put their power of ten in the
+  axis's title, and wide ones move the plot area over;
+- a line of text too long for the page shrinks to 70%, then is cut with an
+  ellipsis;
+- values that differ by round-off only get one color;
+- the movie's clock has three figures of the run's length.
+
+`make plots` draws eight decks made to break this (24 foils, microns and
+nanoseconds, meters and milliseconds, a 0.2 m/s tap, 32-character names, ...)
+and every deck in `input/`, and checks that no text overlaps or leaves the
+page.
+
 ## The code
 | Module | What |
 |---|---|

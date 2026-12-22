@@ -14,6 +14,9 @@ It runs decks on the executable, draws them, and checks
     screen reports. First it shows that the comparison can fail;
   - the files: their sizes, the page's pixels against the ones computed,
     empty space, unshocked material and open spall told apart;
+  - the layout, on eight decks made to break it and on every deck in
+    input/: no text overlaps other text or leaves the page. First it shows
+    that it would see one that did;
   - the movie: its frames, rate and size, and each frame's snapshot;
   - a deck and its .resolved read alike; a damaged or missing file is
     reported in words, a crashed run's whole frames are drawn, and a movie
@@ -52,19 +55,24 @@ def refuses(f, word, what):
         check(False, what + ': no error')
 
 
-def run_deck(name, edit=None, folder=None):
-    """Run input/<name>.deck, edited; the folder and the screen."""
-    d = os.path.join(TMP, folder or name)
+def run_text(d, text):
+    """Run a deck given as text in the folder d; the screen."""
     os.makedirs(d)
-    with open(os.path.join(HERE, 'input', name + '.deck')) as fh:
-        text = fh.read()
     with open(os.path.join(d, 'run.deck'), 'w') as fh:
-        fh.write(edit(text) if edit else text)
+        fh.write(text)
     p = subprocess.run([EXE, 'run.deck'], cwd=d, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT)
     if p.returncode:
-        sys.exit('plots check: %s did not run' % name)
-    return d, p.stdout.decode()
+        sys.exit('plots check: %s did not run' % d)
+    return p.stdout.decode()
+
+
+def run_deck(name, edit=None, folder=None):
+    """Run input/<name>.deck, edited; the folder and the screen."""
+    d = os.path.join(TMP, folder or name)
+    with open(os.path.join(HERE, 'input', name + '.deck')) as fh:
+        text = fh.read()
+    return d, run_text(d, edit(text) if edit else text)
 
 
 #*** 1. The themes.
@@ -112,7 +120,9 @@ def python_pixels(run, var, window):
 
 
 def gray(text):
-    return re.sub(r'(?m)^(\s*colormap\s*=\s*)\w+', r'\1grayscale', text)
+    text = re.sub(r'(?m)^\s*colormap\s*=.*\n', '', text)
+    return re.sub(r'(?m)^(\s*Begin Output\b.*)$',
+                  r'\1\n  colormap = grayscale', text, count=1)
 
 
 def pair(screen, label):
@@ -231,7 +241,7 @@ x = 0.5 * (run.x[j, 1:] + run.x[j, :-1])
 k = np.argmax(np.where(gone[j], np.diff(run.x[j]), 0))
 check(gone[j].any() and (at(x[k], run.t[j] * 0.999) == ink).all(),
       'open spall (%d cells at the end) is the ground\'s color' % gone[j].sum())
-files2, _ = bp.draw_run(run, theme='ember', out=os.path.join(out),
+files2, _ = bp.draw_run(run, theme='ember', out=tempfile.mkdtemp(dir=TMP),
                         movie=False)
 check(not (np.asarray(Image.open(files2[0]).convert('RGB')) == page).all(),
       'theme ember draws another picture')
@@ -314,7 +324,145 @@ r = bp.Run(broken(hist[:20] + struct.pack('<i', 1) +
                   hist[24:one + struct.unpack('<i', hist[16:20])[0]]))
 check(len(r.t) == 1 and len(bp.draw_run(r)[0]) == 2, 'one frame draws')
 
-#*** 6. The command line, and print.
+#*** 6. The layout, on decks nobody designed the page for.
+
+MAT = {'Al': (2.78, 5.3, 1.34, 2.0), 'Cu': (8.93, 3.94, 1.489, 1.99),
+       'PMMA': (1.186, 2.6, 1.5, 1.0)}
+
+
+def stack(title, says, layers, t_end, dt, tracer):
+    """A deck: layers of (name, material, width, velocity, cells)."""
+    s = ('# %s\nBegin bitwhiz\n deck_version = 1\n Begin Run\n  title = %s\n'
+         '  t_end = %g\n End Run\n Begin Output\n  plot_dt = %g\n  tracer_dt = '
+         '%g\n  movie_frames = 5\n  tracer = %s\n End Output\n Begin Solver\n'
+         '  method = RS\n End Solver\n' % (says, title, t_end, dt, dt, tracer))
+    for m in sorted({l[1] for l in layers}):
+        s += (' Begin Material %s\n  R0 = %g\n  C0 = %g\n  S1 = %g\n  G0 = %g\n'
+              '  spall_strength = 5.0\n End Material\n' % ((m,) + MAT[m]))
+    s += ' Begin Stack\n'
+    for l in layers:
+        s += ('  Begin Layer\n   name = %s\n   material = %s\n   width = %g\n'
+              '   xvel = %g\n   zones = %d\n  End Layer\n' % l)
+    return s + ' End Stack\nEnd bitwhiz\n'
+
+
+LONG = 'a_really_long_layer_name_32char'
+HARD = [
+    stack('foils', '24 thin foils back to back',
+          [('fly', 'Al', 2, 0.3, 60)] +
+          [('foil_%d' % i, ['Cu', 'PMMA'][i % 2], 0.15, 0, 12)
+           for i in range(24)] + [('back', 'PMMA', 6, 0, 150)],
+          4, 0.01, 'f12 foil_12@0.5'),
+    stack('w' * 32, 'the longest names, and a caption ' + 'that goes on ' * 12,
+          [(LONG + 'A', 'Al', 5, 1, 80), (LONG + 'B', 'Cu', 5, 0, 80)],
+          2, 0.01, 'm' * 32 + ' ' + LONG + 'A:' + LONG + 'B'),
+    stack('micro', 'microns and nanoseconds', [('film', 'Al', .002, .5, 60),
+          ('sub', 'Cu', .004, 0, 120)], .0015, 5e-6, 'i film:sub'),
+    stack('huge', 'meters and milliseconds', [('slab', 'Al', 2000, .5, 100),
+          ('earth', 'Cu', 4000, 0, 200)], 1500, 5, 'i slab:earth'),
+    stack('tap', 'a tap, 0.2 m/s', [('fly', 'Al', 5, .0002, 80),
+          ('target', 'Cu', 5, 0, 80)], 2, .01, 'i fly:target'),
+    stack('late', 'long after it is over', [('fly', 'Al', 1, 3, 60),
+          ('target', 'PMMA', 1, 0, 60)], 30, .05, 'i fly:target'),
+    stack('alone', 'one slab, moving: no wave at all',
+          [('solo', 'Al', 5, 1, 60)], 1, .01, 'm solo@0.5'),
+    stack('ratio', 'a foil on a block 2500 times as thick',
+          [('foil', 'Cu', .02, 2, 30), ('block', 'PMMA', 50, 0, 500)],
+          15, .03, 'i foil:block')]
+
+
+def words(fig):
+    """Every piece of text on a page, with its box in pixels."""
+    r = fig.canvas.get_renderer()
+    ts = list(fig.texts)
+    for ax in fig.axes:
+        ts += list(ax.texts)
+        for axis, (lo, hi) in ((ax.xaxis, ax.get_xlim()),
+                               (ax.yaxis, ax.get_ylim())):
+            axis.get_tightbbox(r)           # puts the title in its place
+            ts += [axis.label, axis.get_offset_text()]
+            pad = 1e-6 * (hi - lo)
+            for k in axis.get_major_ticks():
+                if lo - pad <= k.get_loc() <= hi + pad:
+                    ts += [k.label1, k.label2]
+    return [(t.get_text(), t.get_window_extent(r)) for t in ts
+            if t.get_visible() and t.get_text().strip()]
+
+
+def faults(fig):
+    """What is wrong with a page's text."""
+    w, bad = words(fig), []
+    W, H = fig.bbox.width, fig.bbox.height
+    for i, (s, a) in enumerate(w):
+        if a.x0 < 0 or a.y0 < 0 or a.x1 > W or a.y1 > H:
+            bad.append('"%s" leaves the page' % s[:40])
+        for q, b in w[:i]:
+            # Boxes hold a little air: allow them a pixel.
+            if min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and \
+                    min(a.y1, b.y1) - max(a.y0, b.y0) > 1:
+                bad.append('"%s" is on "%s"' % (s[:40], q[:40]))
+    return bad
+
+
+PAGES = []
+real_page, real_times = draw.page, draw.movie_times
+
+
+def kept(*a):
+    p = real_page(*a)
+    PAGES.append(p[0])
+    return p
+
+
+def pages(where):
+    """Draw a run, the movie's first and last frames too; the faults."""
+    r, bad = bp.Run(where), []
+    e = tempfile.mkdtemp(dir=TMP)
+    draw.movie_times = lambda run: real_times(run)[[-1]]
+    bp.draw_run(r, out=e)
+    if r.settings['movie_frames']:
+        draw.movie_times = lambda run: real_times(run)[[0]]
+        bp.draw_movie(r, os.path.join(e, 'first.mp4'))
+    for fig in PAGES:
+        bad += faults(fig)
+    n = len(PAGES)
+    del PAGES[:]
+    return n, bad, r
+
+
+draw.page = kept
+bp.draw_tracer(run, 'pdv', os.path.join(out, 'x.png'))
+fig = PAGES.pop()
+fine = faults(fig)
+fig.text(0.13, 0.91, 'over the name')
+fig.text(0.98, 0.5, 'off the edge')
+bad = faults(fig)
+check(not fine and any('is on "pdv"' in b for b in bad) and
+      any('leaves' in b for b in bad),
+      'the layout check can fail: it sees text on text, and off the page')
+for i, text in enumerate(HARD):
+    e = os.path.join(TMP, 'hard%d' % i)
+    run_text(e, text)
+    n, bad, r = pages(e)
+    check(not bad, '%s: %d pages%s' % (text.split('\n')[0][2:50], n,
+                                       ': ' + '; '.join(bad[:4]) if bad else ''))
+    if r.title == 'alone':
+        check(r.window('P') == data.padded_ends(0.0, 0.0),
+              'no wave: round-off (%.0e GPa) is one color'
+              % np.abs(r.P).max())
+bad, n = [], 0
+for f in sorted(glob.glob(os.path.join(HERE, 'input', '*.deck'))):
+    name = os.path.basename(f)[:-5]
+    e = run_deck(name, None, 'ship_' + name)[0]
+    got = pages(e)
+    n += got[0]
+    bad += [name + ': ' + b for b in got[1]]
+check(not bad, 'every deck in input/: %d pages%s'
+      % (n, ': ' + '; '.join(bad[:6]) if bad else ''))
+draw.page, draw.movie_times = real_page, real_times
+
+
+#*** 7. The command line, and print.
 
 env = dict(os.environ, PYTHONPATH=os.path.join(HERE, 'python'))
 
