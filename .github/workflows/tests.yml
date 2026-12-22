@@ -6,6 +6,8 @@
 #   gcc:13      a current compiler
 #   gcc:latest  the newest, allowed to fail: the strict flags turn a new
 #               compiler's new warnings into errors, worth seeing early
+# and `make plots`, the checks of the Python pictures (python/README.md),
+# with the oldest matplotlib it supports and the newest.
 name: tests
 
 on:
@@ -52,3 +54,32 @@ jobs:
       - name: make parity (v2 only)
         if: github.ref == 'refs/heads/v2' || github.base_ref == 'v2'
         run: make parity
+
+  pictures:
+    name: pictures, ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: python:${{ matrix.python }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: matplotlib 3.1
+            python: "3.8"
+            packages: matplotlib==3.1.3 numpy==1.17.5 pillow
+          - name: newest matplotlib
+            python: "3.13"
+            packages: matplotlib numpy pillow
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Trust the checkout (the container runs as root)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: gfortran, ffmpeg and the packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gfortran ffmpeg
+          pip install ${{ matrix.packages }}
+      - name: make plots
+        run: make plots

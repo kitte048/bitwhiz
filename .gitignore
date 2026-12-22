@@ -44,6 +44,11 @@ src/modules/build_mod.f95
 *.tracers.csv
 *.hist
 *.resolved
+# The Python pictures (python/bitwhiz_plots).
+*.tx_?.png
+*.tr_*.png
+*.mv_p.mp4
+*.print.pdf
 
 # ---- LaTeX build products (doc/) ------------------------------------
 # The manual's PDF and its figures' PDFs are built by 'make manual' and

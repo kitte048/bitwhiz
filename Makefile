@@ -59,6 +59,11 @@
 #Revision: 1.29 (11-07-26, with Claude: thermalcascade module, the
 #                second burn model; its unit test, test_tcas, in
 #                'make test')
+#Revision: 1.30 (12-21-26, with Claude: 'make plots', the checks of the
+#                Python pictures, python/bitwhiz_plots; 'tidy' removes
+#                the pictures and movies it draws; REL_EXEC named
+#                before the rules that need it, so parity, timing and
+#                plots build the release executable when it is missing)
 #
 # This is a bare bones Makefile system for gfortran.
 #
@@ -125,6 +130,10 @@ INCLUDES = -I$(INCLUDE_PATH) -J$(INCLUDE_PATH)
 .SUFFIXES: .o .mod .f95
 
 EXECS = ./bin/bitwhiz
+# The release executable ('make release', below). Named here because make
+# reads a rule's prerequisites as it meets them: parity, timing and plots
+# come before 'release'.
+REL_EXEC = ./bin/bitwhiz_release
 
 # The build record (when, and from which git version); see the NOTES
 # at the BUILD_SRC rule. Defined here, before any rule that uses it.
@@ -305,6 +314,18 @@ timing: $(REL_EXEC)
 	python3 ./tests/timing.py $(REF_EXEC) $(REL_EXEC)
 
 ############################################################
+###  NOTES: 'make plots' checks the Python pictures, python/
+###  bitwhiz_plots, against the release build's runs and its
+###  own bitmaps (tests/plots_check.py). It needs NumPy,
+###  matplotlib and ffmpeg, so it is not in 'make test',
+###  which needs none of them. To keep the class deck's
+###  pictures:  make plots PICTURES=<folder>
+############################################################
+PICTURES =
+plots: $(REL_EXEC)
+	python3 ./tests/plots_check.py $(REL_EXEC) $(PICTURES)
+
+############################################################
 ###  NOTES: 'make manual' builds the manual, doc/manual/
 ###  bitwhiz_manual.pdf (pdflatex: its figures first, then
 ###  three passes for the contents and the references), with
@@ -344,7 +365,6 @@ manual:
 ###  record its flags and git version.
 ############################################################
 RDIR     = build/release
-REL_EXEC = ./bin/bitwhiz_release
 R_INCS   = -I$(RDIR)/mod -J$(RDIR)/mod
 R_MODS   = $(addprefix $(RDIR)/,$(MOD_OBJS))
 R_LIBS   = $(addprefix $(RDIR)/,$(LIB_OBJS))
@@ -387,7 +407,8 @@ $(eval $(call MOD_ORDER,$(RDIR)/))
 RUN_FILES = *.heartbeat input/*.heartbeat *.tracers.csv \
             input/*.tracers.csv *.hist input/*.hist input/*.bmp \
             *.resolved input/*.resolved \
-            *.tx_u.bmp *.tx_p.bmp *.tr_*.bmp *.mv_*.bmp
+            *.tx_u.bmp *.tx_p.bmp *.tr_*.bmp *.mv_*.bmp \
+            *.tx_u.png *.tx_p.png *.tr_*.png *.mv_p.mp4 *.tx_*.print.pdf
 
 ############################################################
 ###  NOTES: target names. No target name is the start of
@@ -446,5 +467,5 @@ bmpclean:
 	$(FC) $(INCLUDES) -c $(FCFLAGS) $(OMPFLAGS) $< -o $@
 
 .PHONY : bitwhiz test release runs clean tidy bmpclean ls_replay manual \
-	parity timing FORCE
+	parity timing plots FORCE
 # End of the makefile

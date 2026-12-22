@@ -91,11 +91,13 @@ they can not be released this way. New open models are welcome: see
 ## Build
 Needs gfortran (version 8 or newer) and make. Python 3 with NumPy and mpmath
 is needed only for the scripts in `tests/verification/` and the 50-digit
-reference generators (`tests/*_reference.py`), not for `make test`.
+reference generators (`tests/*_reference.py`), and with matplotlib and ffmpeg
+for the Python pictures (`python/README.md`), not for `make test`.
 ```
 make            # bin/bitwhiz, debug build with strict flags and -fopenmp
 make test       # build if needed, then run the unit and deck tests (see Test)
 make release    # bin/bitwhiz_release, optimized (-O2), checked against the debug build
+make plots      # check the Python pictures against the release build (NumPy, matplotlib, ffmpeg)
 make runs       # run every deck in input/ (release build), each into runs/<deck>/
 make tidy       # remove run outputs (heartbeats, tracer and history files, pictures, runs/); keep the build
 make clean      # tidy, plus objects, module files and both executables
@@ -264,6 +266,7 @@ the export, nanoHUB's gfortran 8.3) is in `RELEASING.md`.
 | `src/modules` | `shock_mod` (database and input tables), `deck_mod` (deck reader), `eos_mod` (Mie-Gruneisen P and c), `temp_mod` (module `temperature`: each cell's cold energy and temperature, for `mie_gruneisen_t`), `btab_mod` (module `burn_table`: the burn models, their deck keys and per-cell slots), `lshk_mod` (module `leadshock`: the lead-shock detector, for the burn models that need P_s), `tcas_mod` (module `thermalcascade`: ThermalCascade's rate and step), `ffire_mod` (module `flashfire`: FlashFire's rate and step), `sign_mod` (module `stochignite`: StochasticIgnite's noise and step), `halo_mod` (module `halo`: HALO's measure, hot spots and burn), `claude_mod` (module `claude`: CLAUDE's entropy, centers and moments), `rand_mod` (module `random`: the atmospheric-noise table), `burn_mod` (module `burn`: each burning cell's model, constants, history variables and lam, and the burn's step in the time loop), `hvrb_mod`, `mix_mod` and `prod_mod` (the HVRB rate law, the closure of a burning cell, module `mixture`, and the products' EOS: stateless), `av_mod` (the artificial viscosity method, one place at a time), `rs_mod` (the Riemann solver method), `trace_mod` (the tracer file), `hist_mod` (the history file), `pics_mod` (the pictures), `strk_mod` (the pictures' frame and font), `dist_mod` (probability distributions, self-contained), `bit_mod` (kinds and constants), colormap data |
 | `src/colormaps`, `src/drawings` | bitmap colormaps; `draw_tx`, `draw_trace` and `draw_profile` (a run's pictures; `draw_profile` draws a movie frame, and a tracer plot for `draw_trace`), `draw_colormaps` (demo, kept in the build) |
 | `src/utils` | `make_build_info.sh` (writes the build record), `export_nanohub.sh` (copies a tag into the nanoHUB clone), `run_decks.sh` (`make runs`), `timestamp` (not used by the run), `random` |
+| `python` | `bitwhiz_plots`, the pictures and the movie drawn in Python from a run's files (`python/README.md`) |
 | `input` | decks and the deck syntax spec |
 | `tests` | unit tests (`test_*.f95`, with their 50-digit references `*_reference.py`), deck, OpenMP, history file and release tests, `verification/` reference tracer data, its reader (`gold.py`), the comparisons with it (`compare_g1.py`, `compare_hvrb.py`) the study of method AV (`study_av.py`), of the lead-shock detector (`study_leadshock.py`, with `ls_replay.f95`), of ThermalCascade in runs (`study_tcas.py`), of FlashFire (`study_ffire.py`), of StochasticIgnite (`study_sign.py`), of HALO (`study_halo.py`) and of CLAUDE (`study_claude.py`) |
 | `bin` | the executables: `bitwhiz` (debug), `bitwhiz_release` (optimized) |
@@ -302,6 +305,11 @@ The equations and material data come from the open literature, as cited.
 AI models change quickly, so this record is dated: it describes the model and
 the way of working used for this version of the code, not a general claim
 about what such tools can or cannot do.
+
+### Font
+The Python pictures are set in Inter 4.0 (The Inter Project Authors), whose
+two files in `python/bitwhiz_plots/fonts/` are under the SIL Open Font License
+1.1, with its text beside them; bitwhiz's own license does not cover them.
 
 ### Colormaps
 The pictures' colormaps are tables from Kenneth Moreland's color advice
